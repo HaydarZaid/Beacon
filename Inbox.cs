@@ -123,7 +123,7 @@ partial class Beacon {
     var b=new CheckBox{Bounds=new Rectangle(28,y,480,32),Text=title,Checked=val};d.Controls.Add(b);return b;
  }
  void Options(){
-    using(var d=Dialog("Beacon   /   Settings",536,471)){
+    using(var d=Dialog("Beacon   /   Settings",536,516)){
       Txt(d,"Notifications",25,15,400,42,25,dark,true);
       var night=Switch(d,"Dark mode",cfg.Night,62);
       var audio=Switch(d,"Play alert sounds",cfg.Audio,95);
@@ -134,11 +134,15 @@ partial class Beacon {
       Txt(d,"Mark read on PC",26,243,221,30,16,dark,true);Txt(d,"Remind later",283,243,220,30,16,dark,true);
       var a=KeyBox(d,cfg.Read,28);var b=KeyBox(d,cfg.Later,283);
       Txt(d,"Click a field and press a function key or a Ctrl / Alt combination. Delete disables it. Keys work while alerts are pending.",26,319,485,71,15,muted);
-      Btn(d,"Cancel",28,402,130,d.Close);
-      Btn(d,"Save changes",322,402,185,delegate{
+      bool enabled=false,available=!demoMode;try{if(available)enabled=HasStartup(LoginLink);}catch(Exception){available=false;}
+      var login=Switch(d,"Start Beacon in the system tray when I sign in",enabled,390);
+      login.Enabled=available;
+      Btn(d,"Cancel",28,447,130,d.Close);
+      Btn(d,"Save changes",322,447,185,delegate{
         Keys first=(Keys)a.Tag,second=(Keys)b.Tag;
         if(first==second&&first!=Keys.None){MessageBox.Show("Choose two different shortcuts.");return;}
         if(cfg.Save&&!keep.Checked&&MessageBox.Show(d,"Delete saved history and keep this session in memory only?","History",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+        if(available && login.Checked!=enabled)try{SetStartup(LoginLink,login.Checked);enabled=login.Checked;}catch(Exception ex){MessageBox.Show(d,"Could not change startup. "+ex.Message);return;}
         var next=new Config{Night=night.Checked,Audio=audio.Checked,Private=privacy.Checked,Save=keep.Checked,Read=first,Later=second,Seconds=(int)duration.Value};
         try{if(!demoMode)WriteLocal("options.json",Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(next)));cfg=next;SaveHistory();}
         catch(Exception){MessageBox.Show("Could not update all files. Check your local storage.");return;}
@@ -153,3 +157,4 @@ partial class Beacon {
  }
  bool editing;
 }
+

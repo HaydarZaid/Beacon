@@ -36,7 +36,7 @@ new MenuItem("Open Beacon",delegate {Reveal();}),
             if(!stopped && e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}
             else {stopped=true;Disconnect();pending.Clear();SyncActions();scheduler.Stop();writeTask.Wait();StopAudio();toast.Dispose();tray.Dispose();}
         };
-        Shown+=delegate {ResumeMode();};
+        Shown+=delegate {StartConnection();};
     }
     void Reveal(){WindowState=FormWindowState.Normal;Show();Activate();Repair();}
     protected override void OnActivated(EventArgs e){base.OnActivated(e);Repair();}
@@ -57,10 +57,11 @@ new MenuItem("Open Beacon",delegate {Reveal();}),
             using(var audio=new System.Media.SoundPlayer(typeof(Beacon).Assembly.GetManifestResourceStream("Pop.wav")))audio.Load();
             return 0;
         }
-        using(var mutex=new Mutex(false,"Local\\BeaconMessagesPublic")){
-            bool owned;try{owned=mutex.WaitOne(0);}catch(AbandonedMutexException){owned=true;} if(!owned){MessageBox.Show("Beacon is running. Double-click its tray icon, or exit the older version first.");return 0;}
-            Application.EnableVisualStyles();Application.Run(new Beacon());
+        bool hidden=Array.IndexOf(args,"--tray")>=0;using(var mutex=new Mutex(false,"Local\\BeaconMessagesPublic")){
+            bool owned;try{owned=mutex.WaitOne(0);}catch(AbandonedMutexException){owned=true;} if(!owned){if(!hidden)try{using(var ev=EventWaitHandle.OpenExisting(@"Local\BeaconMessagesReveal"))ev.Set();}catch(WaitHandleCannotBeOpenedException){MessageBox.Show("Exit the older Beacon from the tray first.");}return 0;}
+            Application.EnableVisualStyles();RunBeacon(hidden);
         }
         return 0;
     }
 }
+

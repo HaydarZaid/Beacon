@@ -97,14 +97,39 @@ partial class Beacon {
     }
     static async void WatchLate(Task t){try{await t;}catch(Exception){}}
     void OnUI(Action act){if(!stopped&&IsHandleCreated)try{BeginInvoke(act);}catch(InvalidOperationException){}}
+    string SavedFile(){
+        if(!demoMode)try{
+            string remembered=File.ReadAllText(Local("last-cloud-path.txt"));
+            if(Path.IsPathRooted(remembered))return remembered;
+        }catch(Exception){}
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"iCloudDrive","Shortcuts","Beacon.txt");
+    }
+    string PickerFolder(){
+        foreach(string p in new[]{cloudPath,SavedFile()}){
+            if(String.IsNullOrEmpty(p))continue;
+            var folder=Path.GetDirectoryName(p);
+            if(Directory.Exists(folder))return folder;
+        }
+        return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    }
+    void FindFile(){
+        try{
+            string path=cloudPath;
+            if(!File.Exists(path)&&File.Exists(path+".txt"))path+=".txt";
+            if(File.Exists(path))System.Diagnostics.Process.Start("explorer.exe","/select,\""+path+"\"");
+            else if(Directory.Exists(Path.GetDirectoryName(path)))System.Diagnostics.Process.Start("explorer.exe","\""+Path.GetDirectoryName(path)+"\"");
+            else ChooseFile();
+        }catch(Exception){MessageBox.Show(this,"Couldn't open File Explorer. Use Choose Beacon.txt to select the synced file.");}
+    }
     void ChooseFile(){
-        using(var dlg=new OpenFileDialog{Title="Choose your synced Beacon.txt",Filter="Beacon messages|Beacon.txt;Beacon.txt.txt",CheckFileExists=true}){
+        using(var dlg=new OpenFileDialog{Title="Choose your synced Beacon.txt",InitialDirectory=PickerFolder(),RestoreDirectory=true,Filter="Beacon messages|Beacon.txt;Beacon.txt.txt",CheckFileExists=true}){
             if(dlg.ShowDialog(this)==DialogResult.OK)Cloud(dlg.FileName);
         }
     }
     void Cloud(string file){
         Disconnect();Dashboard(false);started=DateTime.UtcNow;
-        if(file=="")file=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"iCloudDrive","Shortcuts","Beacon.txt");
+        if(file=="")file=SavedFile();
+        if(!demoMode)try{WriteLocal("last-cloud-path.txt",Encoding.UTF8.GetBytes(file));}catch(Exception){MessageBox.Show("Beacon could not remember this file location.");}
         cloudPath=file;stamp=waiting="";initial=true;
         SaveMode("cloud",file);if(!demoMode){poll.Start();ReadCloud();}
     }
@@ -166,6 +191,7 @@ partial class Beacon {
         }
     }
 }
+
 
 
 

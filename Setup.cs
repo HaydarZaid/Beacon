@@ -121,10 +121,16 @@ partial class Beacon{
         Clear(bt?3:4,bt?"Bluetooth connected":"iCloud Drive");
         Inbox(bt);
         Btn(board,"Change connection",34,406,202,Home);
-        if(!bt)Btn(board,"Choose Beacon.txt",248,406,207,ChooseFile);
+        if(!bt){
+            Btn(board,"Choose Beacon.txt",248,397,207,ChooseFile);
+            var locate=Btn(board,"Find it",298,447,107,FindFile);
+            locate.Height=29;locate.Font=new Font("Segoe UI",13,FontStyle.Bold,GraphicsUnit.Pixel);
+            locate.AccessibleDescription="Show the watched file in File Explorer";
+        }
         else Btn(board,"Sharing settings",248,406,207,BtHelp);
         Btn(board,"Keep in tray",560,406,237,Hide,true);
     }
     void UpdateCount(){if(counter!=null)counter.Text=count+" message"+(count==1?"":"s")+" this session";}
     void Alert(string name,string text){Remember(name,text);count++;UpdateCount();Receive(new Notice{Log=Track(0),Name=name,Text=text});}
 }
+

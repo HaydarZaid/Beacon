@@ -10,6 +10,14 @@ Perfect for texting your girlfriend back before “just one more round” turns 
 
 The standalone download includes nine setup videos. Exit any previous copy from the system tray before opening the new one.
 
+## Start menu and sign-in
+
+Save the EXE somewhere you plan to keep it and open it once. Beacon adds a shortcut for your Windows account. Press the Windows key and search for **Beacon**. If you move the EXE, exit Beacon from the tray and open it again from the new location to refresh the shortcut. Windows controls when search results update.
+
+To launch silently at sign-in, open **Settings**, check **Start Beacon in the system tray when I sign in**, and save. This is optional. Opening the Start menu shortcut brings the running app back into view.
+
+**Find it** under **Choose Beacon.txt** shows the watched file in Explorer. Beacon remembers your last selected folder.
+
 ## Connect your iPhone
 
 - **Bluetooth** — Pair your nearby iPhone with Windows and allow notification sharing.
