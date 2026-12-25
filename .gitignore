@@ -1,0 +1,9 @@
+/sdk/
+/contracts.zip
+*.exe
+*.pdb
+.vs/
+bin/
+obj/
+Beacon.txt
+*.bin

@@ -1,0 +1,58 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Net;
+using System.IO;
+using System.Threading;
+using System.Web.Script.Serialization;
+using System.Collections.Generic;
+
+partial class Beacon : Form {
+    readonly NotifyIcon tray = new NotifyIcon();
+    readonly Label status = new Label();
+    volatile bool stopped;
+
+    readonly MenuItem ack=new MenuItem();
+    readonly MenuItem repeat=new MenuItem("Remind later after");
+    int minutes=5;
+    readonly string preference=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"BeaconMessages","delay.txt");
+    public Beacon(bool demo=false){
+        if(!demo)Directory.CreateDirectory(Path.GetDirectoryName(preference));
+        if(!demo)Restore();Setup(demo);PaintTheme(this);
+        if(demo)return;
+        tray.Icon=Icon; tray.Text="Beacon"; tray.Visible=true;
+        tray.DoubleClick+=delegate {Reveal();};
+        InitAlerts();
+        tray.ContextMenu=new ContextMenu(new MenuItem[] {
+            unseen,ack,laterItem,keyStatus,repeat,
+            new MenuItem("Settings",delegate {Reveal();Options();}),new MenuItem("Sound and clip...",delegate {Reveal();SoundDialog();}),
+            new MenuItem("Change connection",delegate {Reveal();Home();}),
+            new MenuItem("Video tutorials",delegate {Reveal();Watch(0);}),
+            new MenuItem("Test banner",delegate {DemoAlert();}),
+new MenuItem("Open Beacon",delegate {Reveal();}),
+            new MenuItem("Exit",delegate {stopped=true;Close();})
+        });
+        FormClosing+=delegate(object sender,FormClosingEventArgs e) {
+            if(!stopped && e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}
+            else {stopped=true;Disconnect();pending.Clear();SyncActions();scheduler.Stop();StopAudio();toast.Dispose();tray.Dispose();}
+        };
+        Shown+=delegate {ResumeMode();};
+    }
+    void Reveal(){Show();WindowState=FormWindowState.Normal;Activate();}
+
+    [STAThread] static int Main(string[] args){
+        if(args.Length>0 && args[0]=="--test"){
+            Application.EnableVisualStyles();
+                        if(!GuideTest()||!IPhoneLink.Check())return 5;
+            if(!ValidClip(0,1,1)||!ValidClip(3,33,60)||ValidClip(0,30.01,60)||ValidClip(0,0.5,5)||ValidClip(2,6,5))return 6;
+            if(Banner.PositionAt(0)!=0||Banner.PositionAt(320)!=1||Banner.PositionAt(5320)!=1||Banner.PositionAt(5590)!=0)return 7;
+            using(var audio=new System.Media.SoundPlayer(typeof(Beacon).Assembly.GetManifestResourceStream("Pop.wav")))audio.Load();
+            return 0;
+        }
+        using(var mutex=new Mutex(false,"Local\\BeaconMessagesPublic")){
+            bool owned;try{owned=mutex.WaitOne(0);}catch(AbandonedMutexException){owned=true;} if(!owned){MessageBox.Show("Beacon is running. Double-click its tray icon, or exit the older version first.");return 0;}
+            Application.EnableVisualStyles();Application.Run(new Beacon());
+        }
+        return 0;
+    }
+}
