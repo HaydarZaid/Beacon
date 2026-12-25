@@ -16,20 +16,28 @@ partial class Beacon {
  public class Entry {public string Sender,Body,Time;}
  Config cfg=new Config();
  List<Entry> messages=new List<Entry>();
- static readonly Color Surface=Color.FromArgb(37,40,66),Base=Color.FromArgb(20,23,37),Soft=Color.FromArgb(202,211,234),Green=Color.FromArgb(122,239,207),Lilac=Color.FromArgb(175,183,255);
+ static readonly Color Surface=Glass.Field(true),Soft=Glass.Tone(true),Green=Glass.Rgb(0x64db8c),Lilac=Glass.Rgb(0x75b6ff);
  Color Ink(Color c){
     if(c==Green||c==mint)return cfg.Night?Green:mint;
     if(c==Soft||c==muted)return cfg.Night?Soft:muted;
     if(c==accent||c==Lilac)return cfg.Night?Lilac:accent;
     return cfg.Night?Color.White:dark;
  }
+ void TabSurface(Graphics g){Glass.Pane(g,new Rectangle(28,75,301,52),cfg.Night,26);}
+ protected override void OnPaint(PaintEventArgs e){
+    base.OnPaint(e);
+    TabSurface(e.Graphics);
+ }
  void PaintTheme(Control c){
-    bool primary=c is Button&&c.BackColor==accent;
-    if(c is Label||c is CheckBox)c.BackColor=Color.Transparent;
-    else c.BackColor=primary?accent:c==board?(cfg.Night?Base:Color.FromArgb(244,246,253)):cfg.Night?Surface:Color.White;
-    c.ForeColor=primary?Color.White:Ink(c.ForeColor);
-    if(c is Button)((Button)c).FlatAppearance.BorderColor=cfg.Night?Color.FromArgb(88,94,133):Color.FromArgb(214,219,239);
+    if(c is Form){c.BackgroundImageLayout=ImageLayout.None;c.BackgroundImage=Glass.Sky(cfg.Night);}
+    if(c is FrostButton)((FrostButton)c).Night=cfg.Night;
+    if(c is FrostPanel)((FrostPanel)c).Night=cfg.Night;
+    if(c is FrostSwitch)((FrostSwitch)c).Night=cfg.Night;
+    if(c is Label||c is Panel||c is PictureBox||c is FrostScroll||c is ScanRing||c is CheckBox||c is FrostButton)c.BackColor=Color.Transparent;
+    else c.BackColor=cfg.Night?Surface:Color.White;
+    c.ForeColor=Ink(c.ForeColor);
     foreach(Control child in c.Controls)PaintTheme(child);
+    c.Invalidate();
  }
  string Local(string name){return Path.Combine(Path.GetDirectoryName(preference),name);}
  static byte[] Encode(List<Entry> items){return ProtectedData.Protect(Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(items)),null,DataProtectionScope.CurrentUser);}
@@ -56,44 +64,81 @@ partial class Beacon {
     if(cfg.Save)try{SaveHistory();}catch(Exception){cfg.Save=false;MessageBox.Show("History could not be saved. New messages will stay in memory.");}
     RefreshInbox();
  }
- ListView rows;TextBox search;Label empty;
+ FrostPanel rows;
+ TextBox search;
+ FrostScroll feedScroll;
+ List<Entry> matches=new List<Entry>();
+ int selectedRow=-1;
  void RefreshInbox(){
     if(rows==null||rows.IsDisposed)return;
-    rows.BeginUpdate();try{rows.Items.Clear();
-    foreach(var m in messages)if((m.Sender+" "+m.Body).IndexOf(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)>=0)
-       rows.Items.Add(new ListViewItem(new[]{m.Sender,m.Body,m.Time}){Tag=m});
-    }finally{rows.EndUpdate();}empty.Visible=rows.Items.Count==0;
-    empty.Text=messages.Count==0?"Your next message will appear here.":"No matching messages";
+    matches=messages.FindAll(m=>(m.Sender+" "+m.Body).IndexOf(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)>=0);
+    selectedRow=-1;
+    feedScroll.Value=0;feedScroll.Maximum=Math.Max(3,matches.Count-1);feedScroll.Visible=matches.Count>4;
+    rows.Invalidate();
+ }
+ void OpenRow(){
+    if(selectedRow<0||selectedRow>=matches.Count)return;
+    var m=matches[selectedRow];
+    using(var d=Dialog(m.Sender+"   /   "+m.Time,530,280)){
+       d.Controls.Add(new TextBox{Text=m.Body,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,Font=Font});PaintTheme(d);d.ShowDialog(this);
+    }
+ }
+ void DrawRows(object source,PaintEventArgs e){
+    var g=e.Graphics;
+    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+    if(matches.Count==0){
+        Glass.Icon(g,"\uE8BD",382,91,36,Ink(accent));
+        TextRenderer.DrawText(g,messages.Count==0?"Your next message will appear here.":"No matching messages",Font,new Rectangle(0,123,764,40),Ink(muted),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+        return;
+    }
+    for(int i=0;i<4&&i+feedScroll.Value<matches.Count;i++){
+        int k=i+feedScroll.Value,top=6+56*i;var m=matches[k];
+        if(selectedRow==k)Glass.Pane(g,new Rectangle(7,top,730,55),cfg.Night,15,false,true);
+        if(i>0)using(var p=new Pen(Color.FromArgb(50,Ink(muted))))g.DrawLine(p,75,top,724,top);
+        string name=String.IsNullOrWhiteSpace(m.Sender)?"Messages":m.Sender;
+        Color[] colors={Glass.Rgb(0x4164dd),Glass.Rgb(0x7355d2),Glass.Rgb(0x087b9b),Glass.Rgb(0x2568b9),Glass.Rgb(0x137c71)};
+        var circle=new Rectangle(20,top+9,39,39);
+        using(var b=new System.Drawing.Drawing2D.LinearGradientBrush(circle,Glass.Rgb(0x76dbff),colors[name[0]%colors.Length],65f))g.FillEllipse(b,circle);
+        using(var p=new Pen(Color.FromArgb(115,Color.White)))g.DrawEllipse(p,circle);
+        TextRenderer.DrawText(g,System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant(),Font,circle,Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
+        LabelAt(g,name,74,top+3,445,16,Ink(dark),true);
+        LabelAt(g,m.Body,74,top+26,641,15,Ink(muted));
+        TextRenderer.DrawText(g,m.Time,feedScroll.Font,new Rectangle(514,top+6,206,22),Ink(muted),TextFormatFlags.Right|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
+        Glass.Icon(g,"\uE76C",734,top+28,12,Ink(muted));
+    }
  }
  void Inbox(bool bt){
-    Txt(board,"Inbox",31,13,120,47,30,dark,true);
-    counter=Txt(board,"",156,25,299,32,15,muted);UpdateCount();
-    Txt(board,"Search",474,27,70,30,15,muted,true);
-    search=new TextBox{Bounds=new Rectangle(546,23,251,31)};board.Controls.Add(search);
-    info=Txt(board,bt?"Listening for iPhone notifications.":"Looking for Beacon.txt in iCloud Drive > Shortcuts.",34,65,764,40,15,mint);
-    rows=new ListView{Bounds=new Rectangle(34,108,763,223),View=View.Details,FullRowSelect=true,MultiSelect=false,HeaderStyle=ColumnHeaderStyle.Nonclickable,BorderStyle=BorderStyle.None,Font=new Font("Segoe UI",11)};
-    rows.Columns.Add("From",165);rows.Columns.Add("Message",371);rows.Columns.Add("Received",202);
-    var spacing=new ImageList{ImageSize=new Size(1,36)};rows.SmallImageList=spacing;
-    rows.Disposed+=delegate{spacing.Dispose();};
-    rows.OwnerDraw=true;
-    rows.DrawColumnHeader+=delegate(object sender,DrawListViewColumnHeaderEventArgs e){
-       using(var brush=new SolidBrush(cfg.Night?Color.FromArgb(52,57,90):Color.FromArgb(228,234,249)))e.Graphics.FillRectangle(brush,e.Bounds);
-       var r=e.Bounds;r.Inflate(-8,0);TextRenderer.DrawText(e.Graphics,e.Header.Text,rows.Font,r,Ink(muted),TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
+    Txt(board,"Inbox",31,8,109,47,30,dark,true);
+    counter=Txt(board,"",143,20,285,32,15,muted);UpdateCount();
+    Txt(board,"Search",460,20,70,30,15,muted,true);
+    var field=(FrostPanel)Card(527,10,272,39);field.Field=true;
+    search=new TextBox{Bounds=new Rectangle(39,9,210,23),BorderStyle=BorderStyle.None,AccessibleName="Search messages"};
+    field.Controls.Add(search);
+    info=Txt(board,bt?"Listening for iPhone notifications.":"Looking for Beacon.txt in iCloud Drive > Shortcuts.",34,53,764,40,15,mint);
+    rows=(FrostPanel)Card(30,94,774,236);
+    rows.TabStop=true;rows.Cursor=Cursors.Hand;rows.AccessibleName="Message list";rows.AccessibleRole=AccessibleRole.List;
+    feedScroll=new FrostScroll{Bounds=new Rectangle(750,17,16,202),Font=new Font("Segoe UI",13,GraphicsUnit.Pixel)};
+    rows.Controls.Add(feedScroll);
+    feedScroll.ValueChanged+=delegate{rows.Invalidate();};
+    rows.Paint+=DrawRows;
+    rows.MouseWheel+=delegate(object o,MouseEventArgs ev){feedScroll.Value=Math.Max(0,Math.Min(matches.Count-4,feedScroll.Value-Math.Sign(ev.Delta)*2));};
+    rows.MouseDown+=delegate(object o,MouseEventArgs ev){
+        rows.Focus();int index=(ev.Y-6)/56+feedScroll.Value;
+        selectedRow=ev.Y<6||ev.Y>=230||index>=matches.Count?-1:index;rows.Invalidate();
     };
-    rows.DrawSubItem+=delegate(object sender,DrawListViewSubItemEventArgs e){
-       bool selected=e.Item.Selected;
-       using(var brush=new SolidBrush(selected?accent:rows.BackColor))e.Graphics.FillRectangle(brush,e.Bounds);
-       var r=e.Bounds;r.Inflate(-8,0);
-       TextRenderer.DrawText(e.Graphics,e.SubItem.Text,rows.Font,r,selected?Color.White:Ink(e.ColumnIndex==0?mint:e.ColumnIndex==1?dark:muted),TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+    rows.MouseClick+=delegate(object o,MouseEventArgs ev){if(ev.X>=720&&ev.Button==MouseButtons.Left)OpenRow();};
+    rows.MouseDoubleClick+=delegate(object o,MouseEventArgs ev){if(ev.X<720&&ev.Button==MouseButtons.Left)OpenRow();};
+    rows.PreviewKeyDown+=delegate(object o,PreviewKeyDownEventArgs ev){if(ev.KeyCode==Keys.Down||ev.KeyCode==Keys.Up)ev.IsInputKey=true;};
+    rows.KeyDown+=delegate(object o,KeyEventArgs ev){
+        if(ev.KeyCode==Keys.Enter){OpenRow();return;}
+        if(matches.Count==0||(ev.KeyCode!=Keys.Up&&ev.KeyCode!=Keys.Down))return;
+        selectedRow=selectedRow<0?feedScroll.Value:Math.Max(0,Math.Min(matches.Count-1,selectedRow+(ev.KeyCode==Keys.Up?-1:1)));
+        if(selectedRow<feedScroll.Value)feedScroll.Value=selectedRow;
+        if(selectedRow>feedScroll.Value+3)feedScroll.Value=selectedRow-3;
+        rows.Invalidate();ev.Handled=true;
     };
-    board.Controls.Add(rows);
-    empty=Txt(rows,"",20,93,713,42,18,muted);empty.TextAlign=ContentAlignment.MiddleCenter;
-    rows.ItemActivate+=delegate{if(rows.SelectedItems.Count>0){var m=(Entry)rows.SelectedItems[0].Tag;
-       using(var d=Dialog(m.Sender+"   /   "+m.Time,530,280)){
-          d.Controls.Add(new TextBox{Text=m.Body,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,Font=Font});PaintTheme(d);d.ShowDialog(this);
-       }}};
     search.TextChanged+=delegate{RefreshInbox();};
-    Txt(board,"Double-click to open   /   Latest 250 messages on this PC",34,350,580,37,15,muted);
+    Txt(board,"Double-click to open   ·   Up to 250 previews on this PC",34,350,580,37,15,muted);
     Btn(board,"Clear history",642,344,155,delegate{
       if(MessageBox.Show(this,"Delete local history? Pending alerts and Beacon.txt will remain.","Clear history",MessageBoxButtons.YesNo)==DialogResult.Yes){
         messages.Clear();RefreshInbox();try{SaveHistory();}catch(Exception){MessageBox.Show("Unable to remove saved history.");}
@@ -109,7 +154,7 @@ partial class Beacon {
  }
  string KeyName(Keys k){return k==Keys.None?"Off":new KeysConverter().ConvertToString(k);}
  TextBox KeyBox(Form d,Keys key,int x){
-    var b=new TextBox{ReadOnly=true,Text=KeyName(key),Tag=key,Bounds=new Rectangle(x,274,224,32),ShortcutsEnabled=false};
+    var b=new TextBox{ReadOnly=true,Text=KeyName(key),Tag=key,BorderStyle=BorderStyle.None,TextAlign=HorizontalAlignment.Center,Bounds=new Rectangle(x+16,282,192,21),ShortcutsEnabled=false};
     b.KeyDown+=delegate(object o,KeyEventArgs e){
         e.SuppressKeyPress=true;
         if(e.KeyCode==Keys.ControlKey||e.KeyCode==Keys.Menu||e.KeyCode==Keys.ShiftKey)return;
@@ -117,13 +162,24 @@ partial class Beacon {
         else if(e.Control||e.Alt||(e.KeyCode>=Keys.F1&&e.KeyCode<=Keys.F24))b.Tag=e.KeyData;
         else {System.Media.SystemSounds.Beep.Play();return;}
         b.Text=KeyName((Keys)b.Tag);
-    };d.Controls.Add(b);return b;
+    };
+    d.Paint+=delegate(object sender,PaintEventArgs e){
+        var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        using(var p=Glass.Round(new Rectangle(x,273,224,38),17))
+        using(var brush=new SolidBrush(cfg.Night?Surface:Color.White))
+        using(var pen=new Pen(Color.FromArgb(125,Ink(accent)))){g.FillPath(brush,p);g.DrawPath(pen,p);}
+    };
+    d.Controls.Add(b);return b;
  }
+ void SwitchSurface(Graphics g){Glass.Frost(g,new Rectangle(14,54,508,146),cfg.Night,Point.Empty,22);}
  CheckBox Switch(Form d,string title,bool val,int y){
-    var b=new CheckBox{Bounds=new Rectangle(28,y,480,32),Text=title,Checked=val};d.Controls.Add(b);return b;
+    var b=new FrostSwitch{Bounds=new Rectangle(28,y,480,32),Text=title,Checked=val};
+    if(y<200)b.ParentSurface=SwitchSurface;
+    d.Controls.Add(b);return b;
  }
  void Options(){
     using(var d=Dialog("Beacon   /   Settings",536,516)){
+      d.Paint+=delegate(object o,PaintEventArgs ev){SwitchSurface(ev.Graphics);};
       Txt(d,"Notifications",25,15,400,42,25,dark,true);
       var night=Switch(d,"Dark mode",cfg.Night,62);
       var audio=Switch(d,"Play alert sounds",cfg.Audio,95);
@@ -157,4 +213,3 @@ partial class Beacon {
  }
  bool editing;
 }
-

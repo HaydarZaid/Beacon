@@ -31,8 +31,9 @@ partial class Beacon {
           if(File.Exists(Local("metrics.bin")))events.AddRange(Unpack(File.ReadAllBytes(Local("metrics.bin"))));
        }catch(Exception){paused=true;warning="Unreadable data. Clear to reset.";}
     }
-    inboxTab=Btn(this,"Messages",28,76,136,()=>Tab(false));
-    statsTab=Btn(this,"Analytics",172,76,134,()=>Tab(true));
+    inboxTab=Btn(this,"Messages",32,79,145,()=>Tab(false));
+    statsTab=Btn(this,"Analytics",180,79,145,()=>Tab(true));
+    ((FrostButton)inboxTab).ParentSurface=((FrostButton)statsTab).ParentSurface=TabSurface;
     stats=new Canvas{Bounds=board.Bounds,Visible=false};Controls.Add(stats);
     period=Btn(stats,"Weekly view",384,10,139,delegate{weekly=!weekly;period.Text=weekly?"Daily view":"Weekly view";stats.Invalidate();});
     tracking=Btn(stats,paused?"Resume":"Pause",532,10,130,ToggleTracking);
@@ -49,6 +50,7 @@ partial class Beacon {
         try{if(!demoMode)File.WriteAllText(preference,recommendation.ToString());SetDelay(recommendation);stats.Invalidate();}
         catch(Exception){MessageBox.Show("Could not save your reminder interval.");}
     },true);
+    ((FrostButton)applyDelay).ParentSurface=DelaySurface;
     stats.Paint+=DrawStats;stats.MouseMove+=Inspect;
     updateStats.Tick+=delegate{if(analytics&&Visible)RefreshStats();};
     Disposed+=delegate{updateStats.Dispose();tips.Dispose();};
@@ -59,8 +61,7 @@ partial class Beacon {
     board.Visible=!show;stats.Visible=show;
     foreach(var b in new[]{inboxTab,statsTab}){
         bool active=(b==statsTab)==show;
-        b.BackColor=active?accent:cfg.Night?Surface:Color.White;
-        b.ForeColor=active?Color.White:Ink(muted);
+        var tab=(FrostButton)b;tab.Segment=true;tab.Primary=active;tab.Night=cfg.Night;tab.Invalidate();
     }
     if(show){stats.BringToFront();RefreshStats();if(!demoMode)updateStats.Start();}
     else {updateStats.Stop();board.BringToFront();}
@@ -173,11 +174,12 @@ partial class Beacon {
     using(var font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel))
       TextRenderer.DrawText(g,t,font,new Rectangle(x,y,w,size+10),c,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
  }
- static void Box(Graphics g,Color c,int x,int y,int w,int h){using(var b=new SolidBrush(c))g.FillRectangle(b,x,y,w,h);}
+ static void Box(Graphics g,Color c,int x,int y,int w,int h){using(var b=new SolidBrush(c))using(var p=Glass.Round(new Rectangle(x,y,w,h),w>12?5:3))g.FillPath(b,p);}
+ void DelaySurface(Graphics g){Glass.Frost(g,new Rectangle(410,358,396,83),cfg.Night,stats.Location,18);}
  void DrawStats(object sender,PaintEventArgs e){
     var g=e.Graphics;var now=DateTime.Now;var today=now.Date;
-    var panel=cfg.Night?Surface:Color.White;var ink=Ink(dark);var subtle=Ink(muted);var teal=Ink(mint);var violet=Ink(accent);
-    g.Clear(cfg.Night?Base:Color.FromArgb(244,246,253));
+    var ink=Ink(dark);var subtle=Ink(muted);var teal=Ink(mint);var violet=Ink(accent);
+    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
     LabelAt(g,"Analytics",28,6,150,24,ink,true);
     LabelAt(g,saveFailed?"Storage error • memory only":warning!=""?warning:paused?"Paused":"Local only  /  "+events.Count+" events",28,36,350,13,teal,true);
     var original=events.Where(v=>v.Delay==0).ToArray();
@@ -197,10 +199,10 @@ partial class Beacon {
     string[] titles={weekly?"12 weeks":"14 days","Peak hour","Median to read","Reminder reads ≤5m"};
     string[] values={amounts.Sum()+" messages",hours.Max()==0?"—":today.AddHours(Array.IndexOf(hours,hours.Max())).ToString("h tt"),median,reminders.Length==0?"—":reminders.Count(Hit)+" / "+reminders.Length};
     for(int i=0;i<4;i++){
-       int x=28+i*197;Box(g,panel,x,70,187,73);
+       int x=28+i*197;Glass.Frost(g,new Rectangle(x,70,187,73),cfg.Night,stats.Location,18);
        LabelAt(g,titles[i],x+12,77,167,14,subtle);LabelAt(g,values[i],x+12,99,166,21,ink,true);
     }
-    Box(g,panel,28,155,371,191);Box(g,panel,410,155,396,191);
+    Glass.Frost(g,new Rectangle(28,155,371,191),cfg.Night,stats.Location,18);Glass.Frost(g,new Rectangle(410,155,396,191),cfg.Night,stats.Location,18);
     LabelAt(g,weekly?"Messages by week  ·  Mon start":"Messages by day",42,164,344,16,ink,true);
     int max=Math.Max(1,amounts.Max());
     for(int i=0;i<bins;i++){
@@ -211,7 +213,7 @@ partial class Beacon {
     }
     LabelAt(g,"Activity by hour",425,164,240,16,ink,true);
     LabelAt(g,"Less",674,167,36,12,subtle);LabelAt(g,"More",757,167,40,12,subtle);
-    Color cold=cfg.Night?Color.FromArgb(56,61,91):Color.FromArgb(230,235,245);
+    Color cold=Glass.Rgb(cfg.Night?0x424246:0xe6e6eb);
     for(int d=0;d<7;d++){
        LabelAt(g,"MTWTFSS"[d].ToString(),426,192+d*16,21,12,subtle);
        for(int h=0;h<24;h++){
@@ -221,7 +223,7 @@ partial class Beacon {
        }
     }
     for(int j=0;j<4;j++)Box(g,Mix(cold,teal,j/3.0),706+j*12,173,10,10);
-    Box(g,panel,28,358,371,83);Box(g,panel,410,358,396,83);
+    Glass.Frost(g,new Rectangle(28,358,371,83),cfg.Night,stats.Location,18);DelaySurface(g);
     LabelAt(g,forecast,42,369,345,18,violet,true);LabelAt(g,quality,42,403,345,14,subtle);
     LabelAt(g,"Suggested delay",425,369,186,16,ink,true);LabelAt(g,advice,425,400,applyDelay.Visible?188:366,applyDelay.Visible?12:14,subtle);
     LabelAt(g,"Miss = no PC action in 5 min. Read times, reminders and predictions use all retained events.",28,451,787,14,subtle);

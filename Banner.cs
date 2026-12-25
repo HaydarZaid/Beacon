@@ -97,23 +97,25 @@ sealed class Banner:Form {
     }
     void DrawBanner(Graphics g){
         g.SmoothingMode=SmoothingMode.AntiAlias;
-        Color white=Night?Color.White:Color.FromArgb(20,30,56),mint=Night?Color.FromArgb(122,239,207):Color.Teal;
-        using(var bg=new LinearGradientBrush(ClientRectangle,Night?Color.FromArgb(37,40,66):Color.White,Night?Color.FromArgb(20,23,37):Color.AliceBlue,15f))g.FillRectangle(bg,-1,-1,Width+2,Height+2);
-        using(var brush=new LinearGradientBrush(new Rectangle(19,19,60,60),Color.FromArgb(156,129,255),Color.FromArgb(69,77,193),65f))g.FillEllipse(brush,19,19,60,60);
+        Color white=Glass.Ink(Night),mint=Glass.Rgb(Night?0x64db8c:0x10723d);
+        g.DrawImageUnscaled(Glass.Sky(Night),0,-65);
+        Glass.Pane(g,ClientRectangle,Night,23);
+        using(var brush=new LinearGradientBrush(new Rectangle(19,19,60,60),Glass.Rgb(0x55dcef),Glass.Rgb(0x3359dd),65f))g.FillEllipse(brush,19,19,60,60);
+        using(var edge=new Pen(Color.FromArgb(141,Color.White),1.3f))g.DrawEllipse(edge,19,19,60,60);
         string initial=String.IsNullOrEmpty(Who)?"B":System.Globalization.StringInfo.GetNextTextElement(Who).ToUpperInvariant();
         Words(g,initial,19,18,60,60,26,Color.White,true,true);
-        g.FillEllipse(Brushes.MidnightBlue,60,61,18,18);using(var b=new SolidBrush(mint))g.FillEllipse(b,63,64,12,12);
+        using(var ring=new SolidBrush(Glass.Field(Night)))g.FillEllipse(ring,60,61,18,18);using(var b=new SolidBrush(mint))g.FillEllipse(b,63,64,12,12);
         Words(g,Who,96,16,285,32,22,white,true);
-        Words(g,What,96,49,285,29,17,Night?Color.FromArgb(202,211,234):Color.DarkSlateGray,false);
-        using(var p=new Pen(Color.FromArgb(65,70,92),4))g.DrawEllipse(p,393,21,55,55);
+        Words(g,What,96,49,285,29,17,Glass.Tone(Night),false);
+        using(var p=new Pen(Color.FromArgb(59,white),4))g.DrawEllipse(p,393,21,55,55);
         using(var p=new Pen(progress<.21?Color.Salmon:mint,4)){p.StartCap=p.EndCap=LineCap.Round;if(progress>0)g.DrawArc(p,393,21,55,55,-90,360*progress);}
         Words(g,Math.Ceiling(progress*Seconds).ToString()+"s",392,20,57,56,17,white,true,true);
-        Chip(g,read,11,hover==1?Color.FromArgb(103,110,245):Color.FromArgb(78,85,202));
-        Chip(g,later,11,hover==2?Color.FromArgb(70,76,102):Color.FromArgb(46,51,72));
+        Glass.Pane(g,read,Night,17,true,hover==1);
+        Glass.Pane(g,later,Night,17,false,hover==2);
         Words(g,"Mark read",474,ReadKey?11:19,149,19,14,Color.White,true,true);
-        Words(g,"Later · "+Delay+" min",474,LaterKey?51:59,149,19,14,Color.White,true,true);
+        Words(g,"Later · "+Delay+" min",474,LaterKey?51:59,149,19,14,white,true,true);
         if(ReadKey)Words(g,First,474,29,149,16,12,Color.White,false,true);
-        if(LaterKey)Words(g,Second,474,69,149,16,12,Color.Aquamarine,false,true);
+        if(LaterKey)Words(g,Second,474,69,149,16,12,mint,false,true);
     }
 }
 

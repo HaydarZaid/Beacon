@@ -39,7 +39,7 @@
 
 ### Follow along on your iPhone
 
-Open **Tutorials** to follow nine videos with 110 numbered steps. A blue circle shows where to tap and moves with swipes and drags. Instructions appear below the recording so you can still see the controls.
+The first time you choose **Use iCloud Drive**, Beacon opens the first lesson automatically. Reopen **Tutorials** anytime to follow nine videos with 110 numbered steps. A blue circle shows where to tap and moves with swipes and drags. Instructions appear below the recording so you can still see the controls.
 
 Use **Back a step** or **Next step** to pause on an action while you try it. Press **Play** to continue, or use the five-second skips to review a transition.
 
@@ -62,7 +62,11 @@ Beacon displays alerts and reminders. You still reply from your phone. Handy whe
 
 Search up to 250 recent previews by sender or message. Double-click a row to read the preview. Beacon starts collecting new alerts when connected and doesn't import earlier conversations.
 
-![Dark-mode Inbox showing five fictional messages and the controls for choosing a connection or finding Beacon.txt](docs/images/inbox.png)
+Switch **Dark mode** on or off in **Settings**. The inbox, tutorials, and notification banners follow your choice.
+
+| Dark mode | Light mode |
+| --- | --- |
+| [![Graphite inbox with sample messages](docs/images/inbox.png)](docs/images/inbox.png) | [![Silver inbox with sample messages](docs/images/inbox-light.png)](docs/images/inbox-light.png) |
 
 ### Analytics
 
@@ -70,7 +74,7 @@ See when messages arrive, how long it takes to dismiss alerts and how often you 
 
 ![Sample dashboard showing daily message counts, an hourly heatmap, median time to mark read and reminder outcomes](docs/images/analytics.png)
 
-*Both screenshots use fictional data.* [How the metrics and predictions work](docs/analytics.md)
+*All screenshots use fictional data.* [How the metrics and predictions work](docs/analytics.md)
 
 ## Privacy
 

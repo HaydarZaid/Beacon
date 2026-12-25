@@ -11,7 +11,7 @@ sealed class ScanRing : Control {
     readonly Timer animator=new Timer {Interval=16};
     readonly Stopwatch clock=Stopwatch.StartNew();
     public ScanRing(){
-        DoubleBuffered=true;TabStop=false;AccessibleName="Checking Bluetooth availability";
+        SetStyle(ControlStyles.SupportsTransparentBackColor,true);DoubleBuffered=true;TabStop=false;AccessibleName="Checking Bluetooth availability";
         animator.Tick+=delegate{Invalidate();};animator.Start();
     }
     protected override void Dispose(bool disposing){if(disposing)animator.Dispose();base.Dispose(disposing);}
