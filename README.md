@@ -1,6 +1,6 @@
 # Beacon for Windows
 
-[Download Beacon for Windows x64](https://github.com/HaydarZaid/Beacon/releases/latest/download/Beacon-Analytics.exe)
+[Download Beacon for Windows x64](https://github.com/HaydarZaid/Beacon/releases/latest/download/Beacon.exe)
 
 Get iPhone message alerts on your Windows PC. **No Bluetooth required** when you use iCloud Drive.
 
@@ -40,4 +40,3 @@ The newest 4,000 events are kept under LocalAppData in BeaconMessages/metrics.bi
 Beacon keeps up to 250 received previews encrypted for your Windows account by default. Clear history in the inbox or disable saving in Settings. The synced Beacon.txt separately contains the latest preview as plain text. Anyone with access to that file can read it. Rapid updates can overwrite earlier messages before sync. Beacon does not import older conversations.
 
 The Windows executable is unsigned. The tutorial player temporarily writes embedded chapters to local storage during playback.
-
