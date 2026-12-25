@@ -29,14 +29,14 @@ partial class Beacon{
         demoMode=demo;AutoScaleMode=AutoScaleMode.None;
         Text="Beacon   |   iPhone alerts";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Segoe UI",16,FontStyle.Regular,GraphicsUnit.Pixel);
-        ClientSize=new Size(834,563);BackColor=Color.White;StartPosition=FormStartPosition.CenterScreen;
+        ClientSize=new Size(834,609);BackColor=Color.White;StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         Controls.Add(new PictureBox{Bounds=new Rectangle(15,10,57,57),Image=Art(),SizeMode=PictureBoxSizeMode.Zoom});Txt(this,"Beacon",74,21,120,44,26,dark,true);
         Btn(this,"Tutorials",367,17,102,()=>Watch(0));Btn(this,"Test alert",477,17,103,DemoAlert);
         Btn(this,"Sound",588,17,90,SoundDialog);Btn(this,"Settings",686,17,119,Options,true);
         status.Bounds=new Rectangle(186,24,179,38);status.TextAlign=ContentAlignment.MiddleLeft;status.ForeColor=mint;Controls.Add(status);
-        board.Bounds=new Rectangle(0,79,834,484);board.BackColor=Color.FromArgb(244,246,253);Controls.Add(board);
-        poll.Tick+=delegate{TickMode();};
+        board.Bounds=new Rectangle(0,125,834,484);board.BackColor=Color.FromArgb(244,246,253);Controls.Add(board);
+        InitStats();poll.Tick+=delegate{TickMode();};
         Clear(-1,"Starting up");
     }
     void Clear(int id,string state){
@@ -126,5 +126,5 @@ partial class Beacon{
         Btn(board,"Keep in tray",560,406,237,Hide,true);
     }
     void UpdateCount(){if(counter!=null)counter.Text=count+" message"+(count==1?"":"s")+" this session";}
-    void Alert(string name,string text){Remember(name,text);count++;UpdateCount();Receive(new Notice{Name=name,Text=text});}
+    void Alert(string name,string text){Remember(name,text);count++;UpdateCount();Receive(new Notice{Log=Track(0),Name=name,Text=text});}
 }

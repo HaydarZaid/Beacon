@@ -59,10 +59,10 @@ partial class Beacon {
  ListView rows;TextBox search;Label empty;
  void RefreshInbox(){
     if(rows==null||rows.IsDisposed)return;
-    rows.BeginUpdate();rows.Items.Clear();
+    rows.BeginUpdate();try{rows.Items.Clear();
     foreach(var m in messages)if((m.Sender+" "+m.Body).IndexOf(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)>=0)
        rows.Items.Add(new ListViewItem(new[]{m.Sender,m.Body,m.Time}){Tag=m});
-    rows.EndUpdate();empty.Visible=rows.Items.Count==0;
+    }finally{rows.EndUpdate();}empty.Visible=rows.Items.Count==0;
     empty.Text=messages.Count==0?"Your next message will appear here.":"No matching messages";
  }
  void Inbox(bool bt){
@@ -142,13 +142,13 @@ partial class Beacon {
         var next=new Config{Night=night.Checked,Audio=audio.Checked,Private=privacy.Checked,Save=keep.Checked,Read=first,Later=second,Seconds=(int)duration.Value};
         try{if(!demoMode)WriteLocal("options.json",Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(next)));cfg=next;SaveHistory();}
         catch(Exception){MessageBox.Show("Could not update all files. Check your local storage.");return;}
-        PaintTheme(this);if(lessonWindow!=null&&!lessonWindow.IsDisposed)lessonWindow.Theme(cfg.Night);
+        PaintTheme(this);Tab(analytics);if(lessonWindow!=null&&!lessonWindow.IsDisposed)lessonWindow.Theme(cfg.Night);
         if(!demoMode){if(toast.Visible&&pending.Count>0)Present(pending[pending.Count-1],false);if(!cfg.Audio)StopAudio();}
         d.Close();
       },true);
       PaintTheme(d);
       if(!demoMode){if(toast.ReadKey)UnregisterHotKey(Handle,101);if(toast.LaterKey)UnregisterHotKey(Handle,102);toast.ReadKey=toast.LaterKey=false;}
-      editing=true;try{d.ShowDialog(this);}finally{editing=false;SyncActions();if(!demoMode)toast.Invalidate();}
+      editing=true;try{d.ShowDialog(this);}finally{editing=false;SyncActions();if(!demoMode)toast.Redraw();}
     }
  }
  bool editing;

@@ -8,7 +8,7 @@ using System.Collections.Generic;
 using System.IO;
 
 sealed class Banner:Form {
-    readonly Timer tick=new Timer{Interval=15};
+    readonly Timer tick=new Timer{Interval=30};
     readonly Stopwatch clock=new Stopwatch();
     public Action<bool> Answer;
     public string Who,What;
@@ -27,14 +27,16 @@ sealed class Banner:Form {
         
         tick.Tick+=delegate {Frame(clock.Elapsed.TotalMilliseconds);};
         MouseMove+=delegate(object o,MouseEventArgs e){int h=read.Contains(e.Location)?1:later.Contains(e.Location)?2:0;
-            if(h!=hover){hover=h;Cursor=h==0?Cursors.Default:Cursors.Hand;Invalidate();}};
-        MouseLeave+=delegate {hover=0;Invalidate();};
+            if(h!=hover){hover=h;Cursor=h==0?Cursors.Default:Cursors.Hand;Redraw();}};
+        MouseLeave+=delegate {hover=0;Redraw();};
         MouseClick+=delegate(object o,MouseEventArgs e){if(e.Button!=MouseButtons.Left)return;
             if(read.Contains(e.Location))Answer(false);else if(later.Contains(e.Location))Answer(true);};
     }
+    protected override void Dispose(bool disposing){if(disposing)tick.Dispose();base.Dispose(disposing);}
+    public void Redraw(){if(Visible)RenderLayer();}
     public void Present(){
         area=Screen.PrimaryScreen.WorkingArea;
-        progress=1;hover=0;Position(0);RenderLayer();clock.Restart();Show();Invalidate();tick.Start();
+        progress=1;hover=0;Position(0);RenderLayer();clock.Restart();Show();Redraw();tick.Start();
     }
     public void Dismiss(){tick.Stop();clock.Stop();Hide();}
     void Position(double t){Location=new Point(area.Left+(area.Width-Width)/2,area.Top-Height+(int)Math.Round((Height+14)*t));}
@@ -45,7 +47,7 @@ sealed class Banner:Form {
     }
     public void Frame(double ms){
         if(ms>=590+Seconds*1000){Dismiss();return;}
-        Position(PositionAt(ms,Seconds));progress=(float)Math.Max(0,Math.Min(1,((320+Seconds*1000)-ms)/(Seconds*1000)));Invalidate();
+        Position(PositionAt(ms,Seconds));progress=(float)Math.Max(0,Math.Min(1,((320+Seconds*1000)-ms)/(Seconds*1000)));Redraw();
     }
     static GraphicsPath Shape(Rectangle b,int r){
         var p=new GraphicsPath();int d=r*2;
@@ -65,7 +67,7 @@ sealed class Banner:Form {
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
     [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
     protected override void OnPaintBackground(PaintEventArgs e){}
-    protected override void OnPaint(PaintEventArgs e){RenderLayer();}
+    protected override void OnPaint(PaintEventArgs e){}
     readonly int[] pixels=new int[636*98];
     void RenderLayer(){
         var size=ClientSize;var zero=Point.Empty;int blend=0x01ff0000;
@@ -118,7 +120,7 @@ sealed class Banner:Form {
 partial class Beacon {
     [DllImport("user32.dll")]static extern bool RegisterHotKey(IntPtr hwnd,int id,uint modifiers,uint key);
     [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr hwnd,int id);
-    class Notice {public string Name,Text; public DateTime Due;}
+    class Notice {public EventRow Log;public int Delay;public string Name,Text; public DateTime Due;}
     readonly List<Notice> pending=new List<Notice>(),snoozed=new List<Notice>();
     readonly System.Windows.Forms.Timer scheduler=new System.Windows.Forms.Timer{Interval=500};
     readonly MenuItem laterItem=new MenuItem(),unseen=new MenuItem(),keyStatus=new MenuItem();
@@ -143,13 +145,13 @@ partial class Beacon {
     void CheckDue(DateTime now){
         for(int i=0;i<snoozed.Count;i++){
             if(snoozed[i].Due>now)continue;
-            var msg=snoozed[i];snoozed.RemoveAt(i);Receive(msg);break;
+            var msg=snoozed[i];snoozed.RemoveAt(i);if(msg.Log!=null)msg.Log=Track(msg.Delay);Receive(msg);break;
         }
     }
     void SetDelay(int value){
         minutes=value;
         foreach(MenuItem item in repeat.MenuItems)item.Checked=item.Text==value+" min";
-        if(toast!=null){toast.Delay=minutes;toast.Invalidate();SyncActions();}
+        if(toast!=null){toast.Delay=minutes;toast.Redraw();SyncActions();}
     }
     void SyncActions(){
         bool has=pending.Count>0;
@@ -181,7 +183,7 @@ partial class Beacon {
     void Resolve(bool later){
         if(pending.Count==0)return;
         int i=pending.Count-1;Notice n=pending[i];pending.RemoveAt(i);
-        if(later){n.Due=DateTime.UtcNow.AddMinutes(minutes);snoozed.Add(n);}
+        Act(n.Log,later);if(later){n.Delay=minutes;n.Due=DateTime.UtcNow.AddMinutes(minutes);snoozed.Add(n);}
         if(!demoMode){toast.Dismiss();StopAudio();}
         SyncActions();
         if(!demoMode&&pending.Count>0)Present(pending[pending.Count-1],false);

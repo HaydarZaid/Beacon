@@ -26,7 +26,7 @@ partial class Beacon : Form {
         tray.ContextMenu=new ContextMenu(new MenuItem[] {
             unseen,ack,laterItem,keyStatus,repeat,
             new MenuItem("Settings",delegate {Reveal();Options();}),new MenuItem("Sound and clip...",delegate {Reveal();SoundDialog();}),
-            new MenuItem("Change connection",delegate {Reveal();Home();}),
+            new MenuItem("Change connection",delegate {Reveal();Tab(false);Home();}),
             new MenuItem("Video tutorials",delegate {Reveal();Watch(0);}),
             new MenuItem("Test banner",delegate {DemoAlert();}),
 new MenuItem("Open Beacon",delegate {Reveal();}),
@@ -34,16 +34,24 @@ new MenuItem("Open Beacon",delegate {Reveal();}),
         });
         FormClosing+=delegate(object sender,FormClosingEventArgs e) {
             if(!stopped && e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}
-            else {stopped=true;Disconnect();pending.Clear();SyncActions();scheduler.Stop();StopAudio();toast.Dispose();tray.Dispose();}
+            else {stopped=true;Disconnect();pending.Clear();SyncActions();scheduler.Stop();writeTask.Wait();StopAudio();toast.Dispose();tray.Dispose();}
         };
         Shown+=delegate {ResumeMode();};
     }
-    void Reveal(){Show();WindowState=FormWindowState.Normal;Activate();}
+    void Reveal(){WindowState=FormWindowState.Normal;Show();Activate();Repair();}
+    protected override void OnActivated(EventArgs e){base.OnActivated(e);Repair();}
+    protected override void OnResize(EventArgs e){base.OnResize(e);if(WindowState==FormWindowState.Normal)Repair();}
+    void Repair(){
+        if(!IsHandleCreated||IsDisposed||stopped||!Visible||stats==null)return;
+        if(!Controls.Contains(board))return;
+        board.Visible=!analytics;stats.Visible=analytics;
+        PerformLayout();Invalidate(true);
+    }
 
     [STAThread] static int Main(string[] args){
         if(args.Length>0 && args[0]=="--test"){
             Application.EnableVisualStyles();
-                        if(!GuideTest()||!IPhoneLink.Check())return 5;
+                        if(!StatsTest()||!GuideTest()||!IPhoneLink.Check())return 5;
             if(!ValidClip(0,1,1)||!ValidClip(3,33,60)||ValidClip(0,30.01,60)||ValidClip(0,0.5,5)||ValidClip(2,6,5))return 6;
             if(Banner.PositionAt(0)!=0||Banner.PositionAt(320)!=1||Banner.PositionAt(5320)!=1||Banner.PositionAt(5590)!=0)return 7;
             using(var audio=new System.Media.SoundPlayer(typeof(Beacon).Assembly.GetManifestResourceStream("Pop.wav")))audio.Load();
