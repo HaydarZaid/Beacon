@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="312" height="50" viewBox="0 0 312 50" role="img" aria-label="Download Beacon for Windows x64">
+  <rect x="1" y="1" width="310" height="48" rx="10" fill="#424fcf" stroke="#7683ff"/>
+  <path d="M27 14v15m-6-6 6 6 6-6M17 30v5h20v-5" stroke="#9affdf" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="51" y="31" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" fill="#fff">Download for Windows</text>
+  <rect x="244" y="12" width="51" height="26" rx="6" fill="#303b9e"/>
+  <text x="270" y="30" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#fff">x64</text>
+</svg>

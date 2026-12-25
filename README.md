@@ -1,42 +1,108 @@
-# Beacon for Windows
+<p align="center">
+  <img src="Beacon.png" width="104" alt="">
+</p>
 
-[Download Beacon for Windows x64](https://github.com/HaydarZaid/Beacon/releases/latest/download/Beacon.exe)
+<h1 align="center">Beacon for Windows</h1>
 
-Get iPhone message alerts on your Windows PC. **No Bluetooth required** when you use iCloud Drive.
+<p align="center">
+  See iPhone message previews on your PC. Press <kbd>F2</kbd> to get a reminder in five minutes.
+</p>
 
-Mid-game or busy at work? Press **F2** and Beacon will remind you again in **5 minutes** by default, even if the banner has already disappeared. You can change the delay in the system tray.
+<p align="center">
+  <a href="https://github.com/HaydarZaid/Beacon/releases/latest/download/Beacon.exe"><img src="docs/images/download.svg" width="312" alt="Download Beacon.exe for Windows x64"></a>
+</p>
 
-Perfect for texting your girlfriend back before “just one more round” turns into “are you still alive?”
+<p align="center">
+  <a href="https://github.com/HaydarZaid/Beacon/releases/latest">Release notes</a> &nbsp; · &nbsp;
+  <a href="#get-started">Setup</a> &nbsp; · &nbsp;
+  <a href="#privacy">Privacy</a> &nbsp; · &nbsp;
+  <a href="BUILD.md">Build from source</a>
+</p>
 
-The standalone download includes nine setup videos. Exit any previous copy from the system tray before opening the new one.
+<p align="center">
+  <img src="docs/images/reminder.gif" width="800" alt="Maya asks whether plans are still on for 8. Pressing F2 snoozes the alert and the same message reappears five minutes later.">
+  <br><sub>Sample alert with the wait shortened. You can change the delay in the tray menu.</sub>
+</p>
 
-## Start menu and sign-in
+## Get started
 
-Save the EXE somewhere you plan to keep it and open it once. Beacon adds a shortcut for your Windows account. Press the Windows key and search for **Beacon**. If you move the EXE, exit Beacon from the tray and open it again from the new location to refresh the shortcut. Windows controls when search results update.
+1. **Open [Beacon.exe](https://github.com/HaydarZaid/Beacon/releases/latest/download/Beacon.exe)** on Windows x64. Save it somewhere permanent. The standalone file includes nine video tutorials and requires no extraction. It's unsigned, so Windows may show a warning. If you're updating, exit the old copy from the tray first.
+2. **Choose a connection** using the table below. To try the banner before pairing, click **Test alert**.
+3. **Have someone send a test message.** Check that it appears in the inbox, then press <kbd>F2</kbd> to try the reminder. Leave Beacon running in the tray.
 
-To launch silently at sign-in, open **Settings**, check **Start Beacon in the system tray when I sign in**, and save. This is optional. Opening the Start menu shortcut brings the running app back into view.
+| If your phone is… | Choose | How it works |
+| --- | --- | --- |
+| Near your PC | **Bluetooth** | Pair your iPhone in Windows, select it in Beacon, and allow notification sharing on your phone. Requires compatible Bluetooth LE hardware. No Shortcut needed. |
+| Away from your PC | **iCloud Drive** | **No Bluetooth required.** Use **Tutorials** to create a Messages automation in Shortcuts. Install iCloud for Windows and select the synced `Beacon.txt` in Beacon. |
 
-**Find it** under **Choose Beacon.txt** shows the watched file in Explorer. Beacon remembers your last selected folder.
+**Before choosing iCloud Drive**, know that the latest preview is stored as readable text on signed-in devices. Sync can take minutes. If several messages arrive quickly, a newer preview can overwrite one that hasn't synced yet.
 
-## Connect your iPhone
+## When a message arrives
 
-- **Bluetooth** — Pair your nearby iPhone with Windows and allow notification sharing.
-- **iCloud Drive** — No Bluetooth required. Follow Tutorials in Beacon to set up the Shortcuts automation. Choose the synced Beacon.txt in Beacon and keep the file downloaded on Windows.
+| Default control | What happens |
+| --- | --- |
+| <kbd>F1</kbd> | Dismiss the latest pending alert on this PC. Your iPhone's read status stays unchanged. |
+| <kbd>F2</kbd> | Show the same alert again in five minutes. The shortcut still works after the banner disappears, while the alert is pending. |
+| **Tray menu** | Change the reminder delay, reopen the latest alert or switch connections. |
+| **Settings** | Change keybinds, banner duration (2–60 seconds), theme, preview visibility and startup behavior. |
 
-Use **Test alert** to preview a banner. By default F1 dismisses the latest pending alert on the PC and F2 schedules a reminder. Change shortcuts, appearance, banner duration and privacy in Settings.
+Beacon displays alerts and reminders. You still reply from your phone. Handy when “one more round” turns into “are you still alive?”
 
-## Analytics
+## Inside Beacon
 
-Use Daily or Weekly view for the current day or week and the previous 13 days or 11 weeks. Weeks begin Monday. Hover over a bar or heatmap cell for its count. The peak hour and heatmap use the selected range and the current PC time zone.
+### Messages
 
-Median read time includes completed PC mark-read actions from the original banner or its reminder. Reminder reads count the fraction of mature reminder banners marked read within five minutes. A snooze is an action, but does not count as a read. Beacon cannot see replies or reads on your phone.
+Search up to 250 recent previews by sender or message. Double-click a row to read the preview. Beacon starts collecting new alerts when connected and doesn't import earlier conversations.
 
-A miss means no PC action within five minutes. After 40 mature original alerts over at least three dates with five examples of each outcome, the app fits a regularized logistic regression using cyclic time-of-day features and a weekend flag. It compares mean squared probability error (Brier score) against the training miss rate on the newest 20 percent, then refits on all eligible alerts. This estimate can be unreliable, especially with few examples. Delays are ranked by (timely reads + 1) / (mature reminders + 2), breaking ties toward shorter delays. At least two delays must have three mature reminders each. Use the tray menu to try different delays. A suggestion takes effect only if you choose it.
+![Dark-mode Inbox showing five fictional messages and the controls for choosing a connection or finding Beacon.txt](docs/images/inbox.png)
 
-The newest 4,000 events are kept under LocalAppData in BeaconMessages/metrics.bin, protected by Windows DPAPI for your current account. Records contain UTC time, delay, action code and elapsed seconds. There are no sender identifiers, message bodies or uploads. Test banners are excluded. Collection starts with new alerts. Pause stops collection. Clear data deletes the analytics separately from inbox history. Predictions and recommendations are computed locally from retained events. Timer gaps, closing the app, or pausing before responding can inflate the missed-alert estimate.
+### Analytics
 
-## Privacy and limitations
+See when messages arrive, how long it takes to dismiss alerts and how often you act on reminders. Hover over a day or hour for exact counts. Once enough examples accumulate, Beacon estimates missed-alert risk and suggests a reminder delay. Applying a suggestion is optional.
 
-Beacon keeps up to 250 received previews encrypted for your Windows account by default. Clear history in the inbox or disable saving in Settings. The synced Beacon.txt separately contains the latest preview as plain text. Anyone with access to that file can read it. Rapid updates can overwrite earlier messages before sync. Beacon does not import older conversations.
+![Sample dashboard showing daily message counts, an hourly heatmap, median time to mark read and reminder outcomes](docs/images/analytics.png)
 
-The Windows executable is unsigned. The tutorial player temporarily writes embedded chapters to local storage during playback.
+*Both screenshots use fictional data.* [How the metrics and predictions work](docs/analytics.md)
+
+## Privacy
+
+| Data | Where it lives | Your controls |
+| --- | --- | --- |
+| Message history | Up to 250 previews, encrypted for your Windows account by default | Disable saving in **Settings** or use **Clear history** in Messages. |
+| Analytics | Up to 4,000 timing and action records, encrypted locally. No sender names or message contents. | **Pause** or **Clear data** in Analytics. |
+| iCloud preview | The latest sender and message in the synced `Beacon.txt` file | **Find it** opens the file location. Clearing Beacon's history leaves this file in place. |
+
+Beacon keeps its local files in `%LOCALAPPDATA%\BeaconMessages`. The tutorial player writes temporary copies of embedded video chapters during playback.
+
+## Common questions
+
+<details>
+<summary><strong>How do I open Beacon again or run it at sign-in?</strong></summary>
+
+Open the EXE once to add a Start menu shortcut. Press the Windows key and search for Beacon. If you move the EXE, exit from the tray and open it again from the new location. Windows controls when search results update.
+
+For silent startup, enable **Start Beacon in the system tray when I sign in** in Settings and save. Double-click the tray icon to reopen the window.
+
+</details>
+
+<details>
+<summary><strong>Why did the test banner work but my message didn't appear?</strong></summary>
+
+**Test alert** checks the PC banner only. For Bluetooth, check notification sharing and your iPhone's preview settings. For iCloud, check whether the sender or message matches your automation. A space in **Message Contains** can skip one-word messages.
+
+Use **Find it** beneath **Choose Beacon.txt** to check the watched file. Keep it downloaded on Windows. It should contain the sender on the first line and the message below it. Beacon remembers the last selected folder.
+
+</details>
+
+<details>
+<summary><strong>How can I verify the download or build it myself?</strong></summary>
+
+Use the [release page](https://github.com/HaydarZaid/Beacon/releases/latest) to inspect the asset and its SHA-256 digest. To calculate your copy's digest in PowerShell, run `Get-FileHash .\Beacon.exe -Algorithm SHA256` in its folder. Compare the entire value for the same version.
+
+The [build guide](BUILD.md) covers the .NET Framework compiler, SDK dependency and built-in tests.
+
+</details>
+
+## Feedback
+
+[Report an issue](https://github.com/HaydarZaid/Beacon/issues/new) with your Windows and iOS versions, connection type, and what happened. Please remove names, numbers and message contents before sharing screenshots. Never attach your real `Beacon.txt`.
