@@ -2,7 +2,13 @@
 
 [Download Beacon for Windows x64](https://github.com/HaydarZaid/Beacon/releases/latest/download/Beacon-Smooth.exe)
 
-Beacon shows iPhone message alerts on your PC. The standalone download includes nine setup videos. Exit any previous copy from the system tray before opening the new one.
+Get iPhone message alerts on your Windows PC. **No Bluetooth required** when you use iCloud Drive.
+
+Mid-game or busy at work? Press **F2** and Beacon will remind you again in **5 minutes** by default, even if the banner has already disappeared. You can change the delay in the system tray.
+
+Perfect for texting your girlfriend back before “just one more round” turns into “are you still alive?”
+
+The standalone download includes nine setup videos. Exit any previous copy from the system tray before opening the new one.
 
 ## Connect your iPhone
 
