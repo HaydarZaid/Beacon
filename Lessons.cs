@@ -32,7 +32,8 @@ partial class Beacon {
         readonly Label hint=new Label(),clock=new Label();
         readonly TrackBar bar=new TrackBar();
         readonly Button[] menu=new Button[9];
-        readonly Button toggle;
+        readonly Button toggle, backStep, nextStep;
+        readonly Label stepCount=new Label();
         readonly Color blue=Color.FromArgb(63,76,206),navy=Color.FromArgb(18,26,49);
         readonly PictureBox cover=new PictureBox();
         readonly Label welcome=new Label();
@@ -51,17 +52,23 @@ partial class Beacon {
             for(int j=0;j<9;j++){
                 int k=j;var b=ButtonAt((j+1).ToString("00")+"     "+titles[j],24,75+42*j,422,39,()=>LoadLesson(k));b.TextAlign=ContentAlignment.MiddleLeft;b.Padding=new Padding(11,0,0,0);menu[j]=b;
             }
-            hint.Bounds=new Rectangle(31,468,405,106);hint.ForeColor=Color.FromArgb(69,83,109);Controls.Add(hint);
+            hint.Bounds=new Rectangle(30,459,412,67);hint.ForeColor=Color.FromArgb(69,83,109);Controls.Add(hint);
+            backStep=ButtonAt("‹  Back a step",24,528,137,32,()=>Step(-1));
+            nextStep=ButtonAt("Next step  ›",308,528,137,32,()=>Step(1));
+            stepCount.Bounds=new Rectangle(162,528,144,32);
+            stepCount.TextAlign=ContentAlignment.MiddleCenter;
+            stepCount.Font=new Font("Segoe UI",14,FontStyle.Bold,GraphicsUnit.Pixel);
+            Controls.Add(stepCount);
             var panel=new Panel{Bounds=new Rectangle(468,0,370,664),BackColor=navy};Controls.Add(panel);
             cover.Bounds=new Rectangle(43,120,284,284);cover.Image=Art();cover.SizeMode=PictureBoxSizeMode.Zoom;cover.Cursor=Cursors.Hand;cover.Click+=delegate{Toggle();};panel.Controls.Add(cover);
-            welcome.Bounds=new Rectangle(10,418,350,133);welcome.TextAlign=ContentAlignment.TopCenter;welcome.ForeColor=Color.White;welcome.Text="Beacon   /   iPhone setup\n\nChoose a chapter or press Play.";panel.Controls.Add(welcome);
+            welcome.Bounds=new Rectangle(16,418,338,170);welcome.TextAlign=ContentAlignment.TopCenter;welcome.ForeColor=Color.White;welcome.Text="Choose a chapter or press Play.\n\nFollow the blue circle. Use Next step to pause at the next action while you try it on your phone.";panel.Controls.Add(welcome);
             host.Bounds=new Rectangle(26,14,318,636);host.Visible=false;host.Child=video;panel.Controls.Add(host);
             bar.Bounds=new Rectangle(20,568,294,32);bar.TickStyle=TickStyle.None;bar.Maximum=1000;bar.AutoSize=false;bar.BackColor=Color.White;bar.Scroll+=delegate{Seek(duration*bar.Value/1000);};Controls.Add(bar);
             clock.Bounds=new Rectangle(315,563,146,37);clock.TextAlign=ContentAlignment.MiddleCenter;clock.ForeColor=navy;Controls.Add(clock);
             ButtonAt("−5 s",22,603,99,44,()=>Seek(at-5));
             toggle=ButtonAt("Play",128,603,118,44,Toggle);toggle.BackColor=blue;toggle.ForeColor=Color.White;
             ButtonAt("+5 s",252,603,91,44,()=>Seek(at+5));
-            ButtonAt("Next",348,603,96,44,()=>LoadLesson((current+1)%9));
+            ButtonAt("Chapter ›",348,603,96,44,()=>LoadLesson((current+1)%9));
             video.MediaOpened+=delegate{opening=false;if(!video.NaturalDuration.HasTimeSpan){Fail();return;}duration=video.NaturalDuration.TimeSpan.TotalSeconds;ready=true;playing=true;video.Play();UpdateBar();};
             video.MediaEnded+=delegate{playing=false;at=duration;UpdateBar();};
             video.MediaFailed+=delegate{Fail();};
@@ -89,7 +96,27 @@ partial class Beacon {
             if(at>=duration){video.Pause();playing=false;}UpdateBar();
         }
         static string Time(double t){int seconds=(int)t;return seconds/60+":"+(seconds%60).ToString("00");}
-        void UpdateBar(){bar.Enabled=ready;bar.Value=duration>0?(int)Math.Min(1000,1000*at/duration):0;clock.Text=Time(at)+" / "+Time(duration);toggle.Text=opening?"Loading…":playing?"Pause":ready&&at>=duration?"Replay":"Play";}
+        int StepIndex(){
+            var times=GuideSteps.Starts[current];
+            int i=0;
+            while(i+1<times.Length&&at>=times[i+1])i++;
+            return i;
+        }
+        void Step(int delta){
+            if(!ready)return;
+            var times=GuideSteps.Starts[current];
+            int i=Math.Max(0,Math.Min(times.Length-1,StepIndex()+delta));
+            video.Pause();playing=false;
+            Seek(times[i]+.36);
+        }
+        void UpdateBar(){
+            bar.Enabled=ready;bar.Value=duration>0?(int)Math.Min(1000,1000*at/duration):0;clock.Text=Time(at)+" / "+Time(duration);toggle.Text=opening?"Loading…":playing?"Pause":ready&&at>=duration?"Replay":"Play";
+            int index=StepIndex(),total=GuideSteps.Starts[current].Length;
+            backStep.Enabled=ready&&index>0;
+            nextStep.Enabled=ready&&index+1<total;
+            stepCount.Text=ready?"Step "+(index+1)+" of "+total:"Guided steps";
+            hint.Text=ready?GuideSteps.Labels[current][index]:tips[current];
+        }
         protected override bool ProcessCmdKey(ref Message m,Keys key){
             if(key==Keys.Space){Toggle();return true;}
             if(key==Keys.Left||key==Keys.Right){Seek(at+(key==Keys.Left?-5:5));return true;}

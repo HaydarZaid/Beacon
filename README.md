@@ -37,6 +37,14 @@
 
 **Before choosing iCloud Drive**, know that the latest preview is stored as readable text on signed-in devices. Sync can take minutes. If several messages arrive quickly, a newer preview can overwrite one that hasn't synced yet.
 
+### Follow along on your iPhone
+
+Open **Tutorials** to follow nine videos with 110 numbered steps. A blue circle shows where to tap and moves with swipes and drags. Instructions appear below the recording so you can still see the controls.
+
+Use **Back a step** or **Next step** to pause on an action while you try it. Press **Play** to continue, or use the five-second skips to review a transition.
+
+[Preview the Find Contacts lesson](Lessons/05.mp4)
+
 ## When a message arrives
 
 | Default control | What happens |
