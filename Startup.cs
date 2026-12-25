@@ -67,5 +67,5 @@ partial class Beacon {
         }
     }
     bool startedConnection;
-    void StartConnection(){if(startedConnection)return;startedConnection=true;ResumeMode();}
+    void StartConnection(){if(startedConnection)return;startedConnection=true;ResumeMode();StartUpdates();}
 }

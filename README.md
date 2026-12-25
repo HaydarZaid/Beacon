@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://github.com/HaydarZaid/Beacon/releases/latest">Release notes</a> &nbsp; · &nbsp;
   <a href="#get-started">Setup</a> &nbsp; · &nbsp;
+  <a href="#updating-beacon">Updates</a> &nbsp; · &nbsp;
   <a href="#privacy">Privacy</a> &nbsp; · &nbsp;
   <a href="BUILD.md">Build from source</a>
 </p>
@@ -26,7 +27,7 @@
 
 ## Get started
 
-1. **Open [Beacon.exe](https://github.com/HaydarZaid/Beacon/releases/latest/download/Beacon.exe)** on Windows x64. Save it somewhere permanent. The standalone file includes nine video tutorials and requires no extraction. It's unsigned, so Windows may show a warning. If you're updating, exit the old copy from the tray first.
+1. **Open [Beacon.exe](https://github.com/HaydarZaid/Beacon/releases/latest/download/Beacon.exe)** on Windows x64. Save it in a folder you can write to. The standalone file includes nine video tutorials and requires no extraction. It's unsigned, so Windows may show a warning. Already have Beacon? See [Updating Beacon](#updating-beacon).
 2. **Choose a connection** using the table below. To try the banner before pairing, click **Test alert**.
 3. **Have someone send a test message.** Check that it appears in the inbox, then press <kbd>F2</kbd> to try the reminder. Leave Beacon running in the tray.
 
@@ -58,17 +59,18 @@ Beacon displays alerts and reminders. You still reply from your phone. Handy whe
 
 ## Inside Beacon
 
+<p align="center">
+  <img src="docs/images/tabs.gif" width="620" alt="Beacon slides between the inbox and local analytics in dark and light modes.">
+  <br><sub>Switch between Messages and Analytics without losing your search. Transitions follow your Windows animation setting.</sub>
+</p>
+
 ### Messages
 
 Search up to 250 recent previews by sender or message. Double-click a row to read the preview. Beacon starts collecting new alerts when connected and doesn't import earlier conversations.
 
 Switch **Dark mode** on or off in **Settings**. The inbox, tutorials, and notification banners follow your choice. **Clear glass** lets a hint of the desktop show through the main window. Turn it off for an opaque background.
 
-| Dark mode | Light mode |
-| --- | --- |
-| [![Charcoal inbox with sample messages](docs/images/inbox.png)](docs/images/inbox.png) | [![Silver inbox with sample messages](docs/images/inbox-light.png)](docs/images/inbox-light.png) |
-
-Switch between **Messages** and **Analytics** without losing your search. The sliding transitions follow your Windows animation setting.
+[View dark mode](docs/images/inbox.png) · [View light mode](docs/images/inbox-light.png)
 
 ### Analytics
 
@@ -77,6 +79,18 @@ See when messages arrive, how long it takes to dismiss alerts and how often you 
 ![Sample dashboard showing daily message counts, an hourly heatmap, median time to mark read and reminder outcomes](docs/images/analytics.png)
 
 *All screenshots use fictional data.* [How the metrics and predictions work](docs/analytics.md)
+
+## Updating Beacon
+
+**On v1.5.0 or earlier?** Exit Beacon from the system tray, [download the latest Beacon.exe](https://github.com/HaydarZaid/Beacon/releases/latest/download/Beacon.exe) and replace the old file once. Keep the same location and filename so your shortcuts still work.
+
+Starting with v1.6.0, Beacon checks GitHub on launch and every 24 hours while running. Open **Updates** in the main window or **Check for updates** in the tray. When a newer stable release is available, choose **Update & restart**. You can also turn off automatic checks here and use **Check now** whenever you like.
+
+<p align="center">
+  <img src="docs/images/updates.png" width="492" alt="Beacon Updates window with the installed version, automatic check switch and Check now button.">
+</p>
+
+Beacon downloads the EXE only when you choose to update. It checks the file size and SHA-256 digest against GitHub's release information before replacing the file. Your settings and saved history stay in place. If a restart would clear pending alerts, snoozed reminders or unsaved messages, you can postpone it.
 
 ## Privacy
 
@@ -87,6 +101,8 @@ See when messages arrive, how long it takes to dismiss alerts and how often you 
 | iCloud preview | The latest sender and message in the synced `Beacon.txt` file | **Find it** opens the file location. Clearing Beacon's history leaves this file in place. |
 
 Beacon keeps its local files in `%LOCALAPPDATA%\BeaconMessages`. The tutorial player writes temporary copies of embedded video chapters during playback.
+
+Update checks contact GitHub's public releases API with a request that includes Beacon's version. GitHub receives your IP address. Beacon does not send message contents, contacts, file paths or analytics to GitHub.
 
 ## Common questions
 

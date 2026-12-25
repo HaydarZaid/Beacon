@@ -136,6 +136,7 @@ static class Glass {
         TextRenderer.DrawText(g,symbol,font,new Rectangle(x-size/2-2,y-size/2-2,size+4,size+4),c,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.PreserveGraphicsClipping);
     }
     public static string Symbol(string title){
+        if(title=="Updates"||title.StartsWith("Update to "))return "\uE895";
         switch(title){
            case "Tutorials":return "\uE714";case "Test alert":return "\uEA8F";case "Sound":return "\uE767";
            case "Settings":return "\uE713";case "Messages":return "\uE8BD";case "Analytics":return "\uE9D2";
