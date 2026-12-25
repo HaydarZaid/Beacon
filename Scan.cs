@@ -8,6 +8,7 @@ using Windows.Devices.Bluetooth;
 using Windows.Devices.Radios;
 
 sealed class ScanRing : Control {
+    public bool Night;
     readonly Timer animator=new Timer {Interval=16};
     readonly Stopwatch clock=Stopwatch.StartNew();
     public ScanRing(){
@@ -19,13 +20,13 @@ sealed class ScanRing : Control {
         var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
         double t=clock.Elapsed.TotalSeconds;
         var rect=new Rectangle(12,12,178,178);
-        using(var circle=new Pen(Color.FromArgb(218,225,252),7))g.DrawEllipse(circle,rect);
-        using(var pen=new Pen(Color.FromArgb(62,76,211),7)){
+        using(var circle=new Pen(Night?Glass.Rgb(0x444447):Color.FromArgb(218,225,252),7))g.DrawEllipse(circle,rect);
+        using(var pen=new Pen(Night?Glass.Blue:Color.FromArgb(62,76,211),7)){
             pen.StartCap=pen.EndCap=LineCap.Round;
             g.DrawArc(pen,rect,(float)(t*290-90),(float)(96+42*Math.Sin(t*4)));
         }
-        using(var b=new SolidBrush(Color.FromArgb(228,233,255)))g.FillEllipse(b,34,34,134,134);
-        using(var pen=new Pen(Color.FromArgb(55,71,197),6)){
+        using(var b=new SolidBrush(Night?Glass.Field(true):Color.FromArgb(228,233,255)))g.FillEllipse(b,34,34,134,134);
+        using(var pen=new Pen(Night?Glass.BlueText:Color.FromArgb(55,71,197),6)){
             pen.StartCap=pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;
             g.DrawLines(pen,new Point[]{new Point(77,78),new Point(126,125),new Point(100,146),new Point(100,56),new Point(126,77),new Point(77,124)});
         }
@@ -49,7 +50,7 @@ partial class Beacon {
         title.TextAlign=ContentAlignment.MiddleCenter;
         var sub=Txt(board,"Looking for a compatible adapter on this PC…",0,104,834,36,17,muted);
         sub.TextAlign=ContentAlignment.MiddleCenter;
-        board.Controls.Add(new ScanRing{Bounds=new Rectangle(316,158,202,202),BackColor=board.BackColor});
+        board.Controls.Add(new ScanRing{Night=cfg.Night,Bounds=new Rectangle(316,158,202,202),BackColor=board.BackColor});
         Btn(board,"Skip and choose manually",288,401,258,()=>Choices("Choose the connection that works for you.",false));
     }
     async void Scan(){

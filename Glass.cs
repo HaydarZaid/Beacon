@@ -21,10 +21,11 @@ static class Glass {
         }
     }
     public static Color Rgb(int c){return Color.FromArgb(255,(c>>16)&255,(c>>8)&255,c&255);}
-    public static Color Ink(bool night){return Rgb(night?0xf5f5f7:0x1d1d1f);}
-    public static Color Tone(bool night){return Rgb(night?0xbcbcc2:0x54545c);}
-    public static Color Field(bool night){return night?Rgb(0x29292c):Color.White;}
-    static Bitmap[] walls=new Bitmap[2],haze=new Bitmap[2];
+    public static Color Ink(bool night){return Rgb(night?0xeaeae9:0x1d1d1f);}
+    public static Color Tone(bool night){return Rgb(night?0xbdbdbd:0x54545c);}
+    public static Color Field(bool night){return night?Rgb(0x222223):Color.White;}
+    public static readonly Color Blue=Rgb(0x799bff),BlueText=Rgb(0xadc2ff);
+    static Bitmap[] walls=new Bitmap[3],haze=new Bitmap[2];
     public static void Frost(Graphics g,Rectangle rect,bool night,Point location,int radius){
         int k=night?1:0;
         if(haze[k]==null){
@@ -56,7 +57,7 @@ static class Glass {
             p.AddEllipse(x-w,y-h,2*w,2*h);
             using(var b=new PathGradientBrush(p)){
                 Color shadow=Color.FromArgb(night?100:21,0,0,0);
-                Color light=Color.FromArgb(night?28:202,Color.White);
+                Color light=Color.FromArgb(night?37:218,Color.White);
                 b.InterpolationColors=new ColorBlend{
                     Positions=new[]{0f,.035f,.10f,.27f,.52f,1f},
                     Colors=new[]{Color.Transparent,light,Color.FromArgb(light.A/3,Color.White),
@@ -66,30 +67,65 @@ static class Glass {
             }
         }
     }
-    public static Bitmap Sky(bool n){
-        int ix=n?1:0;if(walls[ix]!=null)return walls[ix];
-        var bmp=new Bitmap(860,680);
+    static void Mist(Graphics g,Rectangle area,Color tint){
+        using(var path=new GraphicsPath()){
+            path.AddEllipse(area);
+            using(var b=new PathGradientBrush(path)){
+                b.CenterColor=tint;b.SurroundColors=new[]{Color.FromArgb(0,tint)};
+                b.SetSigmaBellShape(1);g.FillPath(b,path);
+            }
+        }
+    }
+    public static Bitmap Sky(bool n,bool caption=false){
+        int ix=n?(caption?2:1):0;if(walls[ix]!=null)return walls[ix];
+        var bmp=new Bitmap(860,caption&&n?64:680);
         using(var g=Graphics.FromImage(bmp)){
             g.SmoothingMode=SmoothingMode.AntiAlias;
-            using(var b=new LinearGradientBrush(new Rectangle(0,0,860,680),Rgb(n?0x202023:0xf6f6f8),Rgb(n?0x09090b:0xdcdde2),55f))
-                g.FillRectangle(b,0,0,860,680);
-            Reflection(g,905,-100,620,496,n);
-            Reflection(g,943,-105,490,371,n);
-            Reflection(g,-167,790,655,488,n);
+            if(n&&!caption){
+                g.Clear(Rgb(0x191918));
+                Mist(g,new Rectangle(-63,-473,1570,921),Rgb(0x525257));
+                Mist(g,new Rectangle(-310,-49,602,699),Rgb(0x343630));
+                Mist(g,new Rectangle(93,197,925,653),Rgb(0x222222));
+            }else{
+                using(var b=new LinearGradientBrush(new Rectangle(0,0,860,680),Rgb(n?0x202023:0xf6f6f8),Rgb(n?0x09090b:0xdcdde2),55f))
+                    g.FillRectangle(b,0,0,860,680);
+                Reflection(g,905,-100,620,496,n);
+                Reflection(g,943,-105,490,371,n);
+                Reflection(g,-167,790,655,488,n);
+            }
         }
         walls[ix]=bmp;return bmp;
     }
-    public static void Pane(Graphics g,Rectangle bounds,bool night,int radius=20,bool selected=false,bool hot=false){
+    public static void Pane(Graphics g,Rectangle bounds,bool night,int radius=20,bool selected=false,bool hot=false,bool caption=false){
         if(bounds.Width<3||bounds.Height<3)return;
         var state=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
         var r=new RectangleF(bounds.X+1,bounds.Y+1,bounds.Width-2,bounds.Height-2);
-        Color a=selected?Rgb(night?0x438ffa:0x397ffd):night?Color.FromArgb(156,65,65,69):Color.FromArgb(228,Color.White);
-        Color b=selected?Rgb(night?0x265bda:0x2354cf):night?Color.FromArgb(177,36,36,39):Color.FromArgb(166,252,252,253);
+        bool smoke=night&&!caption;
+        Color a=selected?Rgb(night?0x484950:0x317dfe):Color.FromArgb(night?38:174,Color.White);
+        Color b=selected?Rgb(night?0x323338:0x1556cb):Color.FromArgb(night?10:72,Color.White);
+        if(smoke&&!selected){
+            a=bounds.Height<=58?Color.FromArgb(85,16,16,16):Color.FromArgb(56,78,78,80);
+            b=Color.FromArgb(72,22,22,21);
+        }
         using(var path=Round(r,radius))
-        using(var fill=new LinearGradientBrush(r,a,b,77f))
-        using(var sheen=new LinearGradientBrush(r,Color.FromArgb(night?88:254,Color.White),night||selected?Color.FromArgb(22,Color.White):Color.FromArgb(24,Color.Black),64f))
-        using(var rim=new Pen(sheen,1.25f)){
+        using(var fill=new LinearGradientBrush(r,a,b,86f))
+        using(var sheen=new LinearGradientBrush(r,Color.White,Color.Transparent,65f))
+        using(var rim=new Pen(sheen,1.35f)){
+            Color bright=Color.FromArgb(smoke?(selected?96:52):night||selected?154:255,Color.White);
+            Color dim=night||selected?Color.FromArgb(smoke?14:24,Color.White):Color.FromArgb(34,65,66,78);
+            sheen.InterpolationColors=new ColorBlend{
+                Positions=new[]{0f,.33f,.66f,1f},
+                Colors=new[]{bright,dim,dim,Color.FromArgb(smoke?43:night||selected?95:230,Color.White)}
+            };
+            rim.Brush=sheen;
+            using(var shade=new Pen(Color.FromArgb(night?42:19,0,0,0),2.5f))g.DrawPath(shade,path);
             g.FillPath(fill,path);
+            if(bounds.Height<=58){
+                var inner=r;inner.Inflate(-1.4f,-1.4f);
+                using(var lip=Round(inner,radius-1.4f))
+                using(var light=new LinearGradientBrush(inner,Color.FromArgb(smoke?14:night?43:150,Color.White),Color.Transparent,90f))
+                using(var shine=new Pen(light,1.2f))g.DrawPath(shine,lip);
+            }
             if(hot)using(var h=new SolidBrush(Color.FromArgb(night?34:21,night?Color.White:Rgb(0x278aff))))g.FillPath(h,path);
             g.DrawPath(rim,path);
         }
@@ -97,7 +133,7 @@ static class Glass {
     }
     public static void Icon(Graphics g,string symbol,int x,int y,int size,Color c){
         using(var font=new Font("Segoe MDL2 Assets",size,FontStyle.Regular,GraphicsUnit.Pixel))
-        TextRenderer.DrawText(g,symbol,font,new Rectangle(x-size/2-2,y-size/2-2,size+4,size+4),c,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
+        TextRenderer.DrawText(g,symbol,font,new Rectangle(x-size/2-2,y-size/2-2,size+4,size+4),c,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.PreserveGraphicsClipping);
     }
     public static string Symbol(string title){
         switch(title){
@@ -114,6 +150,8 @@ static class Glass {
 
 sealed class FrostButton:Button{
     public bool Primary, Night, Segment, Chapter;
+    public Rectangle Highlight;
+    public int Caption;
     public Action<Graphics> ParentSurface;
     bool over,down;
     public FrostButton(){
@@ -147,31 +185,78 @@ sealed class FrostButton:Button{
         var g=e.Graphics;
         Glass.Backdrop(g,this,Night,ParentSurface);
         Rectangle box=ClientRectangle;box.Inflate(down?-3:-1,down?-3:-1);
-        if(Primary||over||(!Segment&&!Chapter))Glass.Pane(g,box,Night,Chapter?13:box.Height/2,Primary,over);
+        bool shared=Segment||(Chapter&&ParentSurface!=null);
+        // The window buttons keep their original glass, including the tint
+        // underneath the translucent fill. Only the outside follows the theme.
+        if(Caption!=0&&Night){
+            var state=g.Save();
+            using(var tint=new TextureBrush(Glass.Sky(true,true))){
+                tint.TranslateTransform(-Left,-Top);
+                g.SmoothingMode=SmoothingMode.AntiAlias;
+                g.FillEllipse(tint,box.X+1,box.Y+1,box.Width-2,box.Height-2);
+            }
+            g.Restore(state);
+        }
+        if(!shared&&(Primary||over||!Chapter))Glass.Pane(g,box,Night,Chapter?13:box.Height/2,Primary,over,Caption!=0);
+        if(shared&&over&&!Primary)Glass.Pane(g,box,Night,Chapter?13:box.Height/2,false,true);
         Color fg=!Enabled?(Night?Glass.Rgb(0x97979c):Glass.Rgb(0x737378)):Primary?Color.White:Glass.Ink(Night);
+        if(Caption!=0){
+            fg=Glass.Rgb(Night?0xf5f5f7:0x1d1d1f);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            int x=Width/2,y=Height/2+(down?1:0);
+            if(over&&Caption==2){g.FillEllipse(Brushes.Crimson,box);fg=Color.White;}
+            using(var p=new Pen(fg,1.6f)){
+                p.StartCap=p.EndCap=LineCap.Round;
+                if(Caption==1)g.DrawLine(p,x-5,y,x+5,y);
+                else{g.DrawLine(p,x-4,y-4,x+4,y+4);g.DrawLine(p,x+4,y-4,x-4,y+4);}
+            }
+            if(Focused&&ShowFocusCues)using(var p=new Pen(fg))g.DrawEllipse(p,4,4,Width-9,Height-9);
+            return;
+        }
         string s=Glass.Symbol(Text);
         int tw=TextRenderer.MeasureText(g,Text,Font,Size.Empty,TextFormatFlags.NoPadding).Width;
         int icon=s!=""&&Width>=tw+34?22:0;
         int left=Chapter?18:Math.Max(4,(Width-tw-icon)/2);
-        if(icon>0)Glass.Icon(g,s,left+8,Height/2,15,fg);
         var rect=new Rectangle(left+icon,down?1:0,Width-left-icon-4,Height);
-        TextRenderer.DrawText(g,Text,Font,rect,fg,TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
-        if(Chapter&&Primary)Glass.Icon(g,"\uE768",Width-22,Height/2,13,Color.White);
+        if(shared&&!Night){
+            // The moving highlight can cross a word. Keep its two halves
+            // legible independently until the slide comes to rest.
+            DrawLabel(g,s,icon,left,rect,Glass.Ink(false));
+            var state=g.Save();
+            var mask=Highlight;mask.Offset(-Left,-Top);
+            g.SetClip(mask,CombineMode.Intersect);
+            DrawLabel(g,s,icon,left,rect,Color.White);
+            g.Restore(state);
+        }else DrawLabel(g,s,icon,left,rect,fg);
         if(Focused&&ShowFocusCues)using(var p=new Pen(fg,1.4f))using(var path=Glass.Round(new Rectangle(4,4,Width-9,Height-9),Height/2))g.DrawPath(p,path);
+    }
+    void DrawLabel(Graphics g,string symbol,int icon,int left,Rectangle rect,Color fg){
+        if(icon>0)Glass.Icon(g,symbol,left+8,Height/2,15,Night&&Primary?Glass.BlueText:fg);
+        TextRenderer.DrawText(g,Text,Font,rect,fg,TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.PreserveGraphicsClipping);
+        if(Chapter&&Primary)Glass.Icon(g,"\uE768",Width-22,Height/2,13,fg);
     }
 }
 
 sealed class FrostSwitch:CheckBox{
     public bool Night;
     public Action<Graphics> ParentSurface;
-    public FrostSwitch(){SetStyle(ControlStyles.Opaque|ControlStyles.SupportsTransparentBackColor|ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint,true);BackColor=Color.Transparent;Cursor=Cursors.Hand;}
+    readonly Glide thumb;
+    public FrostSwitch(){
+        SetStyle(ControlStyles.Opaque|ControlStyles.SupportsTransparentBackColor|ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint,true);
+        BackColor=Color.Transparent;Cursor=Cursors.Hand;
+        thumb=new Glide(delegate{Invalidate();});
+        CheckedChanged+=delegate{thumb.Move(Checked?1:0,IsHandleCreated&&Visible?155:0);};
+        Disposed+=delegate{thumb.Dispose();};
+    }
     protected override void OnPaint(PaintEventArgs e){
         var g=e.Graphics;
         Glass.Backdrop(g,this,Night,ParentSurface);
         g.SmoothingMode=SmoothingMode.AntiAlias;
         var box=new Rectangle(Width-52,3,50,26);
-        using(var p=Glass.Round(box,13))using(var fill=new SolidBrush(Glass.Rgb(!Enabled?0x848489:Checked?(Night?0x30c759:0x28b455):Night?0x5e5e63:0xb3b3b9)))g.FillPath(fill,p);
-        g.FillEllipse(Brushes.White,box.Left+(Checked?27:3),6,20,20);
+        using(var p=Glass.Round(box,13))using(var fill=new SolidBrush(Glass.Rgb(!Enabled?0x848489:Checked?(Night?0x6388ed:0x28b455):Night?0x5e5e63:0xb3b3b9)))g.FillPath(fill,p);
+        float x=box.Left+3+(float)thumb.Value*24;
+        float swell=(float)Math.Sin(thumb.Value*Math.PI)*2;
+        g.FillEllipse(Brushes.White,x-swell,6,20+2*swell,20);
         TextRenderer.DrawText(g,Text,Font,new Rectangle(0,0,Width-60,Height),Enabled?Glass.Ink(Night):Glass.Tone(Night),TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
         if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,ClientRectangle);
     }

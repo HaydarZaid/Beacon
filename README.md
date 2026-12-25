@@ -62,11 +62,13 @@ Beacon displays alerts and reminders. You still reply from your phone. Handy whe
 
 Search up to 250 recent previews by sender or message. Double-click a row to read the preview. Beacon starts collecting new alerts when connected and doesn't import earlier conversations.
 
-Switch **Dark mode** on or off in **Settings**. The inbox, tutorials, and notification banners follow your choice.
+Switch **Dark mode** on or off in **Settings**. The inbox, tutorials, and notification banners follow your choice. **Clear glass** lets a hint of the desktop show through the main window. Turn it off for an opaque background.
 
 | Dark mode | Light mode |
 | --- | --- |
-| [![Graphite inbox with sample messages](docs/images/inbox.png)](docs/images/inbox.png) | [![Silver inbox with sample messages](docs/images/inbox-light.png)](docs/images/inbox-light.png) |
+| [![Charcoal inbox with sample messages](docs/images/inbox.png)](docs/images/inbox.png) | [![Silver inbox with sample messages](docs/images/inbox-light.png)](docs/images/inbox-light.png) |
+
+Switch between **Messages** and **Analytics** without losing your search. The sliding transitions follow your Windows animation setting.
 
 ### Analytics
 

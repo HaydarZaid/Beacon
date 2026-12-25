@@ -19,6 +19,7 @@ partial class Beacon {
  class Canvas:Panel{public Canvas(){DoubleBuffered=true;ResizeRedraw=true;}}
  readonly List<EventRow> events=new List<EventRow>();
  Canvas stats;
+ PageSlide slide;
  Button inboxTab,statsTab,period,tracking,applyDelay;
  bool analytics,weekly,paused;
  string warning="";
@@ -31,10 +32,11 @@ partial class Beacon {
           if(File.Exists(Local("metrics.bin")))events.AddRange(Unpack(File.ReadAllBytes(Local("metrics.bin"))));
        }catch(Exception){paused=true;warning="Unreadable data. Clear to reset.";}
     }
-    inboxTab=Btn(this,"Messages",32,79,145,()=>Tab(false));
-    statsTab=Btn(this,"Analytics",180,79,145,()=>Tab(true));
+    inboxTab=Btn(this,"Messages",32,79,145,()=>Tab(false,true));
+    statsTab=Btn(this,"Analytics",180,79,145,()=>Tab(true,true));
     ((FrostButton)inboxTab).ParentSurface=((FrostButton)statsTab).ParentSurface=TabSurface;
     stats=new Canvas{Bounds=board.Bounds,Visible=false};Controls.Add(stats);
+    slide=new PageSlide(MoveTab,tiles){Bounds=board.Bounds};Controls.Add(slide);
     period=Btn(stats,"Weekly view",384,10,139,delegate{weekly=!weekly;period.Text=weekly?"Daily view":"Weekly view";stats.Invalidate();});
     tracking=Btn(stats,paused?"Resume":"Pause",532,10,130,ToggleTracking);
     Btn(stats,"Clear data",671,10,135,delegate{
@@ -56,15 +58,22 @@ partial class Beacon {
     Disposed+=delegate{updateStats.Dispose();tips.Dispose();};
     Tab(false);
  }
- void Tab(bool show){
+ void Tab(bool show,bool animate=false){
+    if(animate && show==analytics)return;
+    bool moving=animate && Visible && WindowState==FormWindowState.Normal && Glide.Enabled;
+    if(!moving)slide.Finish();
     analytics=show;
-    board.Visible=!show;stats.Visible=show;
-    foreach(var b in new[]{inboxTab,statsTab}){
-        bool active=(b==statsTab)==show;
-        var tab=(FrostButton)b;tab.Segment=true;tab.Primary=active;tab.Night=cfg.Night;tab.Invalidate();
+    if(show){RefreshStats();if(!demoMode)updateStats.Start();}
+    else updateStats.Stop();
+    if(moving){
+        board.Visible=stats.Visible=true;
+        slide.Start(board,stats,show,cfg.Night);
     }
-    if(show){stats.BringToFront();RefreshStats();if(!demoMode)updateStats.Start();}
-    else {updateStats.Stop();board.BringToFront();}
+    board.Visible=!show;stats.Visible=show;
+    if(!slide.Running)MoveTab(show?1:0);
+    foreach(var b in new[]{inboxTab,statsTab}){
+        var tab=(FrostButton)b;tab.Segment=true;tab.Night=cfg.Night;tab.Invalidate();
+    }
     Invalidate(true);
  }
  void ToggleTracking(){
@@ -175,7 +184,11 @@ partial class Beacon {
       TextRenderer.DrawText(g,t,font,new Rectangle(x,y,w,size+10),c,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
  }
  static void Box(Graphics g,Color c,int x,int y,int w,int h){using(var b=new SolidBrush(c))using(var p=Glass.Round(new Rectangle(x,y,w,h),w>12?5:3))g.FillPath(b,p);}
- void DelaySurface(Graphics g){Glass.Frost(g,new Rectangle(410,358,396,83),cfg.Night,stats.Location,18);}
+ static readonly Rectangle[] tiles={
+    new Rectangle(28,70,187,73),new Rectangle(225,70,187,73),new Rectangle(422,70,187,73),new Rectangle(619,70,187,73),
+    new Rectangle(28,155,371,191),new Rectangle(410,155,396,191),new Rectangle(28,358,371,83),new Rectangle(410,358,396,83)
+ };
+ void DelaySurface(Graphics g){Glass.Frost(g,tiles[7],cfg.Night,stats.Location,18);}
  void DrawStats(object sender,PaintEventArgs e){
     var g=e.Graphics;var now=DateTime.Now;var today=now.Date;
     var ink=Ink(dark);var subtle=Ink(muted);var teal=Ink(mint);var violet=Ink(accent);
@@ -199,10 +212,10 @@ partial class Beacon {
     string[] titles={weekly?"12 weeks":"14 days","Peak hour","Median to read","Reminder reads ≤5m"};
     string[] values={amounts.Sum()+" messages",hours.Max()==0?"—":today.AddHours(Array.IndexOf(hours,hours.Max())).ToString("h tt"),median,reminders.Length==0?"—":reminders.Count(Hit)+" / "+reminders.Length};
     for(int i=0;i<4;i++){
-       int x=28+i*197;Glass.Frost(g,new Rectangle(x,70,187,73),cfg.Night,stats.Location,18);
+       int x=tiles[i].Left;Glass.Frost(g,tiles[i],cfg.Night,stats.Location,18);
        LabelAt(g,titles[i],x+12,77,167,14,subtle);LabelAt(g,values[i],x+12,99,166,21,ink,true);
     }
-    Glass.Frost(g,new Rectangle(28,155,371,191),cfg.Night,stats.Location,18);Glass.Frost(g,new Rectangle(410,155,396,191),cfg.Night,stats.Location,18);
+    Glass.Frost(g,tiles[4],cfg.Night,stats.Location,18);Glass.Frost(g,tiles[5],cfg.Night,stats.Location,18);
     LabelAt(g,weekly?"Messages by week  ·  Mon start":"Messages by day",42,164,344,16,ink,true);
     int max=Math.Max(1,amounts.Max());
     for(int i=0;i<bins;i++){
@@ -223,7 +236,7 @@ partial class Beacon {
        }
     }
     for(int j=0;j<4;j++)Box(g,Mix(cold,teal,j/3.0),706+j*12,173,10,10);
-    Glass.Frost(g,new Rectangle(28,358,371,83),cfg.Night,stats.Location,18);DelaySurface(g);
+    Glass.Frost(g,tiles[6],cfg.Night,stats.Location,18);DelaySurface(g);
     LabelAt(g,forecast,42,369,345,18,violet,true);LabelAt(g,quality,42,403,345,14,subtle);
     LabelAt(g,"Suggested delay",425,369,186,16,ink,true);LabelAt(g,advice,425,400,applyDelay.Visible?188:366,applyDelay.Visible?12:14,subtle);
     LabelAt(g,"Miss = no PC action in 5 min. Read times, reminders and predictions use all retained events.",28,451,787,14,subtle);

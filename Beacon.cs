@@ -7,7 +7,7 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
-partial class Beacon : Form {
+partial class Beacon : GlassWindow {
     readonly NotifyIcon tray = new NotifyIcon();
     readonly Label status = new Label();
     volatile bool stopped;
@@ -16,9 +16,10 @@ partial class Beacon : Form {
     readonly MenuItem repeat=new MenuItem("Remind later after");
     int minutes=5;
     readonly string preference=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"BeaconMessages","delay.txt");
-    public Beacon(bool demo=false){
+    public Beacon(bool demo=false):base(true){
         if(!demo)Directory.CreateDirectory(Path.GetDirectoryName(preference));
         if(!demo)Restore();Setup(demo);PaintTheme(this);
+        VisibleChanged+=delegate{if(!Visible)slide.Finish();};
         if(demo)return;
         tray.Icon=Icon; tray.Text="Beacon"; tray.Visible=true;
         tray.DoubleClick+=delegate {Reveal();};

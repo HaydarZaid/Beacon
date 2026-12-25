@@ -97,10 +97,10 @@ sealed class Banner:Form {
     }
     void DrawBanner(Graphics g){
         g.SmoothingMode=SmoothingMode.AntiAlias;
-        Color white=Glass.Ink(Night),mint=Glass.Rgb(Night?0x64db8c:0x10723d);
+        Color white=Glass.Ink(Night),mint=Night?Glass.BlueText:Glass.Rgb(0x10723d);
         g.DrawImageUnscaled(Glass.Sky(Night),0,-65);
         Glass.Pane(g,ClientRectangle,Night,23);
-        using(var brush=new LinearGradientBrush(new Rectangle(19,19,60,60),Glass.Rgb(0x55dcef),Glass.Rgb(0x3359dd),65f))g.FillEllipse(brush,19,19,60,60);
+        using(var brush=new LinearGradientBrush(new Rectangle(19,19,60,60),Night?Glass.Blue:Glass.Rgb(0x55dcef),Glass.Rgb(Night?0x4766bd:0x3359dd),65f))g.FillEllipse(brush,19,19,60,60);
         using(var edge=new Pen(Color.FromArgb(141,Color.White),1.3f))g.DrawEllipse(edge,19,19,60,60);
         string initial=String.IsNullOrEmpty(Who)?"B":System.Globalization.StringInfo.GetNextTextElement(Who).ToUpperInvariant();
         Words(g,initial,19,18,60,60,26,Color.White,true,true);

@@ -13,7 +13,7 @@ partial class Beacon {
         if(lessonWindow==null||lessonWindow.IsDisposed){lessonWindow=new Lessons();lessonWindow.Theme(cfg.Night);lessonWindow.Show(this);}
         if(lessonWindow.WindowState==FormWindowState.Minimized)lessonWindow.WindowState=FormWindowState.Normal;lessonWindow.ReturnToSetup(page==2);lessonWindow.Activate();if(start||i>0)lessonWindow.LoadLesson(i);
     }
-    sealed class Lessons:Form{
+    sealed class Lessons:GlassWindow{
         readonly string cache=Path.Combine(Path.GetTempPath(),"Beacon-"+Guid.NewGuid().ToString("N"));
         readonly string[] titles={"Choose a message trigger","Add sender and content","Save to iCloud Drive","Look up the phone number","Move Find Contacts","Display the full name","Check for a match","Handle unknown senders","Save the final result"};
         readonly string[] tips={
@@ -32,8 +32,12 @@ partial class Beacon {
         readonly Label hint=new Label(),clock=new Label();
         readonly TrackBar bar=new TrackBar();
         readonly Button[] menu=new Button[9];
+        readonly Glide chapterSlide;
         readonly Button toggle, backStep, nextStep, finish;
-        public void ReturnToSetup(bool visible){finish.Visible=visible;}
+        readonly Label heading=new Label();
+        public void ReturnToSetup(bool visible){
+            finish.Visible=visible;heading.Left=visible?68:24;
+        }
         readonly Label stepCount=new Label();
         readonly Color navy=Glass.Rgb(0x101012);
         readonly PictureBox cover=new PictureBox();
@@ -45,14 +49,27 @@ partial class Beacon {
             var b=new FrostButton{Bounds=new Rectangle(x,y,w,h),FlatStyle=FlatStyle.Flat,ForeColor=navy,Text=label,Cursor=Cursors.Hand,BackColor=Color.Transparent,Font=new Font("Segoe UI",15,FontStyle.Bold,GraphicsUnit.Pixel)};
             b.FlatAppearance.BorderSize=0;b.Click+=delegate{click();};Controls.Add(b);return b;
         }
-        public Lessons(){
+        public Lessons():base(true){
             DoubleBuffered=true;Text="Beacon   /   iPhone tutorials";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            ClientSize=new Size(838,664);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;BackColor=Color.White;
+            ClientSize=new Size(838,664);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.White;
             Font=new Font("Segoe UI",16,FontStyle.Regular,GraphicsUnit.Pixel);
-            Controls.Add(new Label{Bounds=new Rectangle(24,17,288,49),Text="Set up iCloud alerts",ForeColor=navy,Font=new Font("Segoe UI",28,FontStyle.Bold,GraphicsUnit.Pixel)});
-            finish=ButtonAt("Back to setup",309,15,137,41,Close);finish.Visible=false;
+            heading.Bounds=new Rectangle(24,15,290,49);heading.Text="Set up iCloud alerts";
+            heading.Font=new Font("Segoe UI",25,FontStyle.Bold,GraphicsUnit.Pixel);Controls.Add(heading);
+            finish=ButtonAt("‹",23,20,37,37,Close);finish.Font=new Font("Segoe UI",24,GraphicsUnit.Pixel);
+            finish.AccessibleName="Back to setup";finish.Visible=false;
+            FinishHeader(445,20);
+            chapterSlide=new Glide(delegate(double value){
+                for(int j=0;j<menu.Length;j++){
+                    var item=(FrostButton)menu[j];
+                    item.Primary=j==(int)Math.Round(value);item.Highlight=ChapterBounds();
+                }
+                Invalidate(new Rectangle(24,75,422,378),true);
+            });
+            Disposed+=delegate{chapterSlide.Dispose();};
+            Paint+=delegate(object o,PaintEventArgs e){ChapterSurface(e.Graphics);};
             for(int j=0;j<9;j++){
-                int k=j;var b=ButtonAt((j+1).ToString("00")+"     "+titles[j],24,75+42*j,422,39,()=>LoadLesson(k));((FrostButton)b).Chapter=true;b.TextAlign=ContentAlignment.MiddleLeft;b.Padding=new Padding(11,0,0,0);menu[j]=b;
+                int k=j;var b=(FrostButton)ButtonAt((j+1).ToString("00")+"     "+titles[j],24,75+42*j,422,39,()=>LoadLesson(k));
+                b.Chapter=true;b.ParentSurface=ChapterSurface;b.TextAlign=ContentAlignment.MiddleLeft;b.Padding=new Padding(11,0,0,0);menu[j]=b;
             }
             hint.Bounds=new Rectangle(30,459,412,67);hint.ForeColor=Color.FromArgb(69,83,109);Controls.Add(hint);
             backStep=ButtonAt("‹  Back a step",24,528,137,32,()=>Step(-1));
@@ -91,9 +108,11 @@ partial class Beacon {
             }
             SelectChapter(current);UpdateBar();Invalidate(true);
         }
+        Rectangle ChapterBounds(){return new Rectangle(25,76+(int)Math.Round(42*chapterSlide.Value),420,37);}
+        void ChapterSurface(Graphics g){Glass.Pane(g,ChapterBounds(),night,13,true);}
         void SelectChapter(int i){
             current=i;hint.Text=tips[i];
-            for(int j=0;j<9;j++){((FrostButton)menu[j]).Primary=i==j;menu[j].Invalidate();}
+            chapterSlide.Move(i,Visible?215:0);
         }
         void Fail(){ready=opening=playing=false;host.Visible=false;cover.Visible=welcome.Visible=true;welcome.Text="Could not play this chapter.\nCheck temporary storage.\nWindows needs H.264 playback.";UpdateBar();}
         public void LoadLesson(int i){

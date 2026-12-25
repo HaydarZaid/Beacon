@@ -51,7 +51,8 @@ partial class Beacon {
         player.Open(new Uri(file));
     }
     void SoundDialog(){
-        using(var window=new Form{Text="Beacon  /  Alert sound",BackColor=Color.White,Font=new Font("Segoe UI",10),ClientSize=new Size(505,357),StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false}){
+        using(var window=Dialog("Beacon  /  Alert sound",505,402)){
+            window.Font=new Font("Segoe UI",10);
             var info=new Label{Text="Use a file you own. Pick 1 to 30 seconds of audio.",Bounds=new Rectangle(22,15,468,30)};
             var source=new ComboBox{Bounds=new Rectangle(23,53,290,35),DropDownStyle=ComboBoxStyle.DropDownList};
             source.Items.AddRange(new object[]{"Beacon pop","Silent","My audio or video"});
@@ -66,6 +67,9 @@ partial class Beacon {
             var stop=new FrostButton{Bounds=new Rectangle(161,287,94,43),Text="Stop"};
             var save=new FrostButton{Primary=true,Bounds=new Rectangle(324,287,155,43),Text="Save sound",FlatStyle=FlatStyle.Flat,BackColor=accent,ForeColor=Color.White};
             window.Controls.AddRange(new Control[]{info,source,pick,filename,left,right,a,b,warning,play,stop,save});
+            foreach(Control c in window.Controls)c.Top+=45;
+            Txt(window,"Alert sound",22,13,360,40,24,dark,true);
+            window.FinishHeader(484,15);
             string candidate=clip=="mute"?"":clip;
             double duration=0;
             Player probe=null;

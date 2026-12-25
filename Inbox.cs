@@ -9,30 +9,51 @@ using System.Web.Script.Serialization;
 
 partial class Beacon {
  public class Config {
-    public bool Night=true,Private=false,Audio=true,Save=true;
+    public bool Night=true,ClearGlass=true,Private=false,Audio=true,Save=true;
     public int Seconds=5;
     public Keys Read=Keys.F1,Later=Keys.F2;
  }
  public class Entry {public string Sender,Body,Time;}
  Config cfg=new Config();
  List<Entry> messages=new List<Entry>();
- static readonly Color Surface=Glass.Field(true),Soft=Glass.Tone(true),Green=Glass.Rgb(0x64db8c),Lilac=Glass.Rgb(0x75b6ff);
+ static readonly Color Surface=Glass.Field(true),Soft=Glass.Tone(true);
  Color Ink(Color c){
-    if(c==Green||c==mint)return cfg.Night?Green:mint;
+    if(c==Glass.BlueText||c==mint)return cfg.Night?Glass.BlueText:mint;
     if(c==Soft||c==muted)return cfg.Night?Soft:muted;
-    if(c==accent||c==Lilac)return cfg.Night?Lilac:accent;
-    return cfg.Night?Color.White:dark;
+    if(c==accent||c==Glass.Blue)return cfg.Night?Glass.Blue:accent;
+    return Glass.Ink(cfg.Night);
  }
- void TabSurface(Graphics g){Glass.Pane(g,new Rectangle(28,75,301,52),cfg.Night,26);}
+ double tabPosition;
+ Rectangle TabBounds(){
+    int stretch=(int)Math.Round(9*Math.Sin(Math.PI*tabPosition));
+    int left=33+(int)Math.Round(148*tabPosition);
+    return new Rectangle(left-stretch,80,143+stretch*2,42);
+ }
+ void MoveTab(double position){
+    tabPosition=position;
+    ((FrostButton)inboxTab).Highlight=((FrostButton)statsTab).Highlight=TabBounds();
+    ((FrostButton)inboxTab).Primary=position<.5;
+    ((FrostButton)statsTab).Primary=position>=.5;
+    Invalidate(new Rectangle(28,75,301,52),true);
+ }
+ void TabSurface(Graphics g){
+    Glass.Pane(g,new Rectangle(28,75,301,52),cfg.Night,26);
+    Glass.Pane(g,TabBounds(),cfg.Night,21,true);
+ }
  protected override void OnPaint(PaintEventArgs e){
     base.OnPaint(e);
     TabSurface(e.Graphics);
  }
  void PaintTheme(Control c){
-    if(c is Form){c.BackgroundImageLayout=ImageLayout.None;c.BackgroundImage=Glass.Sky(cfg.Night);}
+    if(c is Form){
+        c.BackgroundImageLayout=ImageLayout.None;c.BackgroundImage=Glass.Sky(cfg.Night);
+        if(!demoMode)((Form)c).Opacity=cfg.ClearGlass&&!SystemInformation.HighContrast?.94:1;
+    }
     if(c is FrostButton)((FrostButton)c).Night=cfg.Night;
     if(c is FrostPanel)((FrostPanel)c).Night=cfg.Night;
     if(c is FrostSwitch)((FrostSwitch)c).Night=cfg.Night;
+    if(c is ScanRing)((ScanRing)c).Night=cfg.Night;
+    if(c is PageSlide)return;
     if(c is Label||c is Panel||c is PictureBox||c is FrostScroll||c is ScanRing||c is CheckBox||c is FrostButton)c.BackColor=Color.Transparent;
     else c.BackColor=cfg.Night?Surface:Color.White;
     c.ForeColor=Ink(c.ForeColor);
@@ -79,8 +100,10 @@ partial class Beacon {
  void OpenRow(){
     if(selectedRow<0||selectedRow>=matches.Count)return;
     var m=matches[selectedRow];
-    using(var d=Dialog(m.Sender+"   /   "+m.Time,530,280)){
-       d.Controls.Add(new TextBox{Text=m.Body,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,Font=Font});PaintTheme(d);d.ShowDialog(this);
+    using(var d=Dialog(m.Sender+"   /   "+m.Time,530,320)){
+       Txt(d,d.Text,20,12,440,34,17,dark,true);
+       d.Controls.Add(new TextBox{Text=m.Body,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Bounds=new Rectangle(20,60,490,240),BorderStyle=BorderStyle.None,Font=Font});
+       d.FinishHeader(515,11);PaintTheme(d);d.ShowDialog(this);
     }
  }
  void DrawRows(object source,PaintEventArgs e){
@@ -98,7 +121,7 @@ partial class Beacon {
         string name=String.IsNullOrWhiteSpace(m.Sender)?"Messages":m.Sender;
         Color[] colors={Glass.Rgb(0x4164dd),Glass.Rgb(0x7355d2),Glass.Rgb(0x087b9b),Glass.Rgb(0x2568b9),Glass.Rgb(0x137c71)};
         var circle=new Rectangle(20,top+9,39,39);
-        using(var b=new System.Drawing.Drawing2D.LinearGradientBrush(circle,Glass.Rgb(0x76dbff),colors[name[0]%colors.Length],65f))g.FillEllipse(b,circle);
+        using(var b=new System.Drawing.Drawing2D.LinearGradientBrush(circle,cfg.Night?Glass.Blue:Glass.Rgb(0x76dbff),cfg.Night?Glass.Rgb(0x4766bd):colors[name[0]%colors.Length],65f))g.FillEllipse(b,circle);
         using(var p=new Pen(Color.FromArgb(115,Color.White)))g.DrawEllipse(p,circle);
         TextRenderer.DrawText(g,System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant(),Font,circle,Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
         LabelAt(g,name,74,top+3,445,16,Ink(dark),true);
@@ -146,7 +169,7 @@ partial class Beacon {
     });
     PaintTheme(board);RefreshInbox();
  }
- Form Dialog(string title,int width,int height){return new Form{Text=title,Icon=Icon,Font=Font,ClientSize=new Size(width,height),StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false};}
+ GlassWindow Dialog(string title,int width,int height){return new GlassWindow{Text=title,Icon=Icon,Font=Font,ClientSize=new Size(width,height),StartPosition=FormStartPosition.CenterParent};}
  bool Bind(int id,Keys k){
     uint mod=0x4000u;
     if((k&Keys.Control)!=0)mod|=2;if((k&Keys.Alt)!=0)mod|=1;if((k&Keys.Shift)!=0)mod|=4;
@@ -178,7 +201,7 @@ partial class Beacon {
     d.Controls.Add(b);return b;
  }
  void Options(){
-    using(var d=Dialog("Beacon   /   Settings",536,516)){
+    using(var d=Dialog("Beacon   /   Settings",536,552)){
       d.Paint+=delegate(object o,PaintEventArgs ev){SwitchSurface(ev.Graphics);};
       Txt(d,"Notifications",25,15,400,42,25,dark,true);
       var night=Switch(d,"Dark mode",cfg.Night,62);
@@ -193,20 +216,22 @@ partial class Beacon {
       bool enabled=false,available=!demoMode;try{if(available)enabled=HasStartup(LoginLink);}catch(Exception){available=false;}
       var login=Switch(d,"Start Beacon in the system tray when I sign in",enabled,390);
       login.Enabled=available;
-      Btn(d,"Cancel",28,447,130,d.Close);
-      Btn(d,"Save changes",322,447,185,delegate{
+      var clearGlass=Switch(d,"Clear glass  ·  Show a hint of the desktop",cfg.ClearGlass,428);
+      clearGlass.Enabled=!SystemInformation.HighContrast;
+      Btn(d,"Cancel",28,483,130,d.Close);
+      Btn(d,"Save changes",322,483,185,delegate{
         Keys first=(Keys)a.Tag,second=(Keys)b.Tag;
         if(first==second&&first!=Keys.None){MessageBox.Show("Choose two different shortcuts.");return;}
         if(cfg.Save&&!keep.Checked&&MessageBox.Show(d,"Delete saved history and keep this session in memory only?","History",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
         if(available && login.Checked!=enabled)try{SetStartup(LoginLink,login.Checked);enabled=login.Checked;}catch(Exception ex){MessageBox.Show(d,"Could not change startup. "+ex.Message);return;}
-        var next=new Config{Night=night.Checked,Audio=audio.Checked,Private=privacy.Checked,Save=keep.Checked,Read=first,Later=second,Seconds=(int)duration.Value};
+        var next=new Config{Night=night.Checked,ClearGlass=clearGlass.Checked,Audio=audio.Checked,Private=privacy.Checked,Save=keep.Checked,Read=first,Later=second,Seconds=(int)duration.Value};
         try{if(!demoMode)WriteLocal("options.json",Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(next)));cfg=next;SaveHistory();}
         catch(Exception){MessageBox.Show("Could not update all files. Check your local storage.");return;}
         PaintTheme(this);Tab(analytics);if(lessonWindow!=null&&!lessonWindow.IsDisposed)lessonWindow.Theme(cfg.Night);
         if(!demoMode){if(toast.Visible&&pending.Count>0)Present(pending[pending.Count-1],false);if(!cfg.Audio)StopAudio();}
         d.Close();
       },true);
-      PaintTheme(d);
+      d.FinishHeader(512,17);PaintTheme(d);
       if(!demoMode){if(toast.ReadKey)UnregisterHotKey(Handle,101);if(toast.LaterKey)UnregisterHotKey(Handle,102);toast.ReadKey=toast.LaterKey=false;}
       editing=true;try{d.ShowDialog(this);}finally{editing=false;SyncActions();if(!demoMode)toast.Redraw();}
     }

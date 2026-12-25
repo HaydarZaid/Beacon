@@ -30,12 +30,12 @@ partial class Beacon{
         Text="Beacon   |   iPhone alerts";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Segoe UI",16,FontStyle.Regular,GraphicsUnit.Pixel);
         ClientSize=new Size(834,609);BackColor=Color.White;StartPosition=FormStartPosition.CenterScreen;
-        FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
-        Controls.Add(new PictureBox{Bounds=new Rectangle(21,9,57,57),Image=Art(),SizeMode=PictureBoxSizeMode.Zoom});Txt(this,"Beacon",81,10,170,36,25,dark,true);
-        Btn(this,"Tutorials",334,17,114,()=>Watch(0));Btn(this,"Test alert",456,17,116,DemoAlert);
-        Btn(this,"Sound",580,17,100,SoundDialog);Btn(this,"Settings",688,17,118,Options,true);
-        status.Bounds=new Rectangle(83,43,230,23);status.Font=new Font("Segoe UI Semibold",13,GraphicsUnit.Pixel);status.TextAlign=ContentAlignment.MiddleLeft;status.ForeColor=mint;Controls.Add(status);
-        board.Bounds=new Rectangle(0,125,834,484);board.BackColor=Color.FromArgb(244,246,253);Controls.Add(board);
+        Controls.Add(new PictureBox{Bounds=new Rectangle(28,14,47,47),Image=Art(),SizeMode=PictureBoxSizeMode.Zoom});Txt(this,"Beacon",81,10,174,36,25,dark,true);
+        Btn(this,"Tutorials",264,17,112,()=>Watch(0));Btn(this,"Test alert",382,17,115,DemoAlert);
+        Btn(this,"Sound",503,17,96,SoundDialog);Btn(this,"Settings",605,17,113,Options,true);
+        status.Bounds=new Rectangle(83,43,178,23);status.AutoEllipsis=true;status.Font=new Font("Segoe UI Semibold",13,GraphicsUnit.Pixel);status.TextAlign=ContentAlignment.MiddleLeft;status.ForeColor=mint;Controls.Add(status);
+        FinishHeader(815,21);
+        board.Bounds=new Rectangle(0,128,834,481);board.BackColor=Color.FromArgb(244,246,253);Controls.Add(board);
         InitStats();poll.Tick+=delegate{TickMode();};
         Clear(-1,"Starting up");
     }
