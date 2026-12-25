@@ -109,7 +109,7 @@ Update checks contact GitHub's public releases API with a request that includes 
 <details>
 <summary><strong>How do I open Beacon again or run it at sign-in?</strong></summary>
 
-Open the EXE once to add a Start menu shortcut. Press the Windows key and search for Beacon. If you move the EXE, exit from the tray and open it again from the new location. Windows controls when search results update.
+Open the EXE once to add a Start menu shortcut. Press the Windows key and search for Beacon. If you move the EXE, exit from the tray and open it again from the new location. Beacon refreshes the lighthouse icon on its Start menu and startup shortcuts automatically. Windows controls when search results update.
 
 For silent startup, enable **Start Beacon in the system tray when I sign in** in Settings and save. Double-click the tray icon to reopen the window.
 
