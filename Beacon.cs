@@ -28,7 +28,7 @@ partial class Beacon : GlassWindow {
             unseen,ack,laterItem,keyStatus,repeat,
             new MenuItem("Settings",delegate {Reveal();Options();}),new MenuItem("Sound and clip...",delegate {Reveal();SoundDialog();}),
             new MenuItem("Change connection",delegate {Reveal();Tab(false);Home();}),
-            new MenuItem("Video tutorials",delegate {Reveal();Watch(0);}),updateMenu,
+            new MenuItem("Video tutorials",delegate {Reveal();Watch();}),updateMenu,
             new MenuItem("Test banner",delegate {DemoAlert();}),
 new MenuItem("Open Beacon",delegate {Reveal();}),
             new MenuItem("Exit",delegate {if(installing){Reveal();ShowUpdates();return;}stopped=true;Close();})

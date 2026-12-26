@@ -40,7 +40,9 @@
 
 ### Follow along on your iPhone
 
-The first time you choose **Use iCloud Drive**, Beacon opens the first lesson automatically. Reopen **Tutorials** anytime to follow nine videos with 110 numbered steps. A blue circle shows where to tap and moves with swipes and drags. Instructions appear below the recording so you can still see the controls.
+Choose **Use iCloud Drive** to play the first video. The player opens every time you choose this connection. Follow the blue circle through nine videos with 110 numbered steps. Reopen **Tutorials** anytime.
+
+In the player, select **Start watching** to use your saved location or the default `iCloud Drive\Shortcuts\Beacon.txt`. If you already have the file, **Choose Beacon.txt** lets you select it directly. Closing setup takes you back to the connection choices.
 
 Use **Back a step** or **Next step** to pause on an action while you try it. Press **Play** to continue, or use the five-second skips to review a transition.
 

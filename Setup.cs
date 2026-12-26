@@ -31,7 +31,7 @@ partial class Beacon{
         Font=new Font("Segoe UI",16,FontStyle.Regular,GraphicsUnit.Pixel);
         ClientSize=new Size(834,609);BackColor=Color.White;StartPosition=FormStartPosition.CenterScreen;
         Controls.Add(new PictureBox{Bounds=new Rectangle(28,14,47,47),Image=Art(),SizeMode=PictureBoxSizeMode.Zoom});Txt(this,"Beacon",81,10,174,36,25,dark,true);
-        Btn(this,"Tutorials",264,17,112,()=>Watch(0));Btn(this,"Test alert",382,17,115,DemoAlert);
+        Btn(this,"Tutorials",264,17,112,Watch);Btn(this,"Test alert",382,17,115,DemoAlert);
         Btn(this,"Sound",503,17,96,SoundDialog);Btn(this,"Settings",605,17,113,Options,true);
         status.Bounds=new Rectangle(83,43,178,23);status.AutoEllipsis=true;status.Font=new Font("Segoe UI Semibold",13,GraphicsUnit.Pixel);status.TextAlign=ContentAlignment.MiddleLeft;status.ForeColor=mint;Controls.Add(status);
         FinishHeader(815,21);
@@ -93,39 +93,22 @@ partial class Beacon{
         MessageBox.Show(this,"Turn Bluetooth on and keep the phone nearby. On iPhone open Settings > Bluetooth > ⓘ beside this PC and enable Share System Notifications if available. Allow Messages notifications. iOS may hide previews while locked.\n\nIf Windows cannot see the phone, check the adapter supports Bluetooth Low Energy. Some phones or drivers do not expose Apple's notification service. Try the iCloud option instead.","Bluetooth help");
     }
     void Open(string address){try{Process.Start(address);}catch(Exception){MessageBox.Show("Could not open this link. Use Settings or your browser.");}}
-    bool introducedCloud;
     void BeginCloudSetup(){
-        Disconnect();CloudGuide(0);
-        string file=Local("icloud-intro-seen.txt");
-        if(introducedCloud||(!demoMode&&File.Exists(file)))return;
-        Watch(0,true);
-        introducedCloud=true;
-        if(!demoMode)try{File.WriteAllText(file,"1");}catch(IOException){}catch(UnauthorizedAccessException){}
-    }
-    void CloudGuide(int n){
-        Clear(2,"iCloud Drive");
-        string[] titles={"Check your privacy settings","Choose who can reach you","Build the preview","Save the latest alert"};
-        string[] lines={
-            "Sign in to iCloud for Windows with the Apple Account on your iPhone. Turn on iCloud Drive.",
-            "On your iPhone open Shortcuts > Automation > + > Message. In Sender, select everyone you want in this one rule. Choose Run Immediately, then Next and a blank automation.",
-            "Add the Text action. Insert Shortcut Input and tap the variable to choose Sender. On the next line, insert Shortcut Input again and choose Content or Message Content.",
-            "Add Save File after Text. Turn off Ask Where to Save. Choose iCloud Drive > Shortcuts, enter Beacon.txt in Subpath and enable Overwrite If File Exists. Save the automation."};
-        string[] hints={
-            "Beacon.txt keeps the latest preview as readable text on your signed-in devices. Review your iCloud privacy settings before continuing.",
-            "With senders selected, leave Message Contains empty. The space filter shown in the video skips one-word messages.",
-            "Use the blue variables, not typed names. The first line becomes the banner title. The remaining lines are the message. iOS may supply a number instead of a name.",
-            "Choose Start watching before a selected person texts you. If the file is elsewhere, choose it from the next screen. Sync can take time and rapid updates can overwrite each other."};
-        Header("ICLOUD DRIVE   /   "+(n+1)+" OF 4",titles[n]);
-        var box=Card(34,118,764,272);
-        Txt(box,lines[n],23,19,707,99,19,dark);
-        Txt(box,hints[n],23,111,710,96,17,muted);
-        if(n==0){
-            Btn(box,"Get iCloud for Windows",23,214,249,()=>Open("https://apps.microsoft.com/detail/9pktq5699m62"));
-            Btn(box,"How encryption works",286,214,243,()=>Open("https://support.apple.com/en-us/102651"));
+        // Stop pending Bluetooth callbacks before they can replace the setup screen.
+        if(page==1){
+            Disconnect();
+            Choices("Choose a connection to continue.",false);
         }
-        if(n==2)Txt(box,"[ Sender ]\n[ Content ]",23,205,420,65,18,accent,true);
-        Btn(board,"Back",34,410,123,()=>{if(n==0)Home();else CloudGuide(n-1);});
-        Btn(board,"Watch this step",176,410,195,()=>Watch(Math.Max(0,n-1),true));Btn(board,n==3?"Start watching":n==0?"I understand • Continue":"Continue",525,410,272,()=>{if(n==3)Cloud("");else CloudGuide(n+1);},true);
+        if(lessonWindow!=null&&!lessonWindow.IsDisposed)lessonWindow.Close();
+        using(var guide=new Lessons(this)){
+            lessonWindow=guide;
+            guide.Theme(cfg.Night);
+            int run=generation;
+            if(guide.ShowDialog(this)==DialogResult.OK&&generation==run&&!stopped){
+                Tab(false);
+                Cloud(guide.SelectedFile);
+            }
+        }
     }
     void Dashboard(bool bt){
         Clear(bt?3:4,bt?"Bluetooth connected":"iCloud Drive");

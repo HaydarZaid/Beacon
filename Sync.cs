@@ -122,8 +122,12 @@ partial class Beacon {
         }catch(Exception){MessageBox.Show(this,"Couldn't open File Explorer. Use Choose Beacon.txt to select the synced file.");}
     }
     void ChooseFile(){
+        string file=PickCloudFile(this);
+        if(file!=null)Cloud(file);
+    }
+    string PickCloudFile(IWin32Window owner){
         using(var dlg=new OpenFileDialog{Title="Choose your synced Beacon.txt",InitialDirectory=PickerFolder(),RestoreDirectory=true,Filter="Beacon messages|Beacon.txt;Beacon.txt.txt",CheckFileExists=true}){
-            if(dlg.ShowDialog(this)==DialogResult.OK)Cloud(dlg.FileName);
+            return dlg.ShowDialog(owner)==DialogResult.OK?dlg.FileName:null;
         }
     }
     void Cloud(string file){
@@ -182,7 +186,10 @@ partial class Beacon {
                 f.ScanResult(radio);
                 if(f.page!=0||!f.btButton.Enabled||f.discovery.Text.Length<10)return false;
             }
-            f.Nearby("");for(int i=0;i<4;i++)f.CloudGuide(i);
+            f.Nearby("");
+            using(var lessons=new Lessons(f)){
+                if(!lessons.SetupTest())return false;
+            }
             f.Cloud("sample");f.Alert("Test","Message");f.Resolve(true);f.CheckDue(DateTime.UtcNow.AddMinutes(6));
             if(f.pending.Count!=1)return false;f.Resolve(false);
             f.Dashboard(true);f.Home();

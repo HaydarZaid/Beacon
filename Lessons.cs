@@ -9,9 +9,14 @@ using Behavior=System.Windows.Controls.MediaState;
 partial class Beacon {
     static Image Art(){using(var s=typeof(Beacon).Assembly.GetManifestResourceStream("Beacon.png"))using(var img=Image.FromStream(s))return new Bitmap(img);}
     Lessons lessonWindow;
-    void Watch(int i,bool start=false){
-        if(lessonWindow==null||lessonWindow.IsDisposed){lessonWindow=new Lessons();lessonWindow.Theme(cfg.Night);lessonWindow.Show(this);}
-        if(lessonWindow.WindowState==FormWindowState.Minimized)lessonWindow.WindowState=FormWindowState.Normal;lessonWindow.ReturnToSetup(page==2);lessonWindow.Activate();if(start||i>0)lessonWindow.LoadLesson(i);
+    void Watch(){
+        if(lessonWindow==null||lessonWindow.IsDisposed){
+            lessonWindow=new Lessons();
+            lessonWindow.Theme(cfg.Night);
+            lessonWindow.Show(this);
+        }
+        if(lessonWindow.WindowState==FormWindowState.Minimized)lessonWindow.WindowState=FormWindowState.Normal;
+        lessonWindow.Activate();
     }
     sealed class Lessons:GlassWindow{
         readonly string cache=Path.Combine(Path.GetTempPath(),"Beacon-"+Guid.NewGuid().ToString("N"));
@@ -33,11 +38,10 @@ partial class Beacon {
         readonly TrackBar bar=new TrackBar();
         readonly Button[] menu=new Button[9];
         readonly Glide chapterSlide;
-        readonly Button toggle, backStep, nextStep, finish;
+        readonly Button toggle, backStep, nextStep;
+        readonly int chapterTop,chapterPitch;
         readonly Label heading=new Label();
-        public void ReturnToSetup(bool visible){
-            finish.Visible=visible;heading.Left=visible?68:24;
-        }
+        public string SelectedFile{get;private set;}
         readonly Label stepCount=new Label();
         readonly Color navy=Glass.Rgb(0x101012);
         readonly PictureBox cover=new PictureBox();
@@ -49,32 +53,45 @@ partial class Beacon {
             var b=new FrostButton{Bounds=new Rectangle(x,y,w,h),FlatStyle=FlatStyle.Flat,ForeColor=navy,Text=label,Cursor=Cursors.Hand,BackColor=Color.Transparent,Font=new Font("Segoe UI",15,FontStyle.Bold,GraphicsUnit.Pixel)};
             b.FlatAppearance.BorderSize=0;b.Click+=delegate{click();};Controls.Add(b);return b;
         }
-        public Lessons():base(true){
+        public Lessons(Beacon setup=null):base(setup==null){
+            bool connecting=setup!=null;
+            chapterTop=connecting?64:75;
+            chapterPitch=connecting?33:42;
+            int controls=connecting?437:528;
+            int transport=connecting?509:603;
+            int buttonHeight=connecting?35:44;
             DoubleBuffered=true;Text="Beacon   /   iPhone tutorials";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             ClientSize=new Size(838,664);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.White;
             Font=new Font("Segoe UI",16,FontStyle.Regular,GraphicsUnit.Pixel);
             heading.Bounds=new Rectangle(24,15,290,49);heading.Text="Set up iCloud alerts";
             heading.Font=new Font("Segoe UI",25,FontStyle.Bold,GraphicsUnit.Pixel);Controls.Add(heading);
-            finish=ButtonAt("‹",23,20,37,37,Close);finish.Font=new Font("Segoe UI",24,GraphicsUnit.Pixel);
-            finish.AccessibleName="Back to setup";finish.Visible=false;
+            if(connecting){
+                heading.Left=68;
+                var back=ButtonAt("‹",23,20,37,37,Close);
+                back.Font=new Font("Segoe UI",24,GraphicsUnit.Pixel);
+                back.AccessibleName="Back to connections";
+                AddSetupControls(setup);
+            }
+            Shown+=delegate{timer.Start();LoadLesson(0);};
             FinishHeader(445,20);
             chapterSlide=new Glide(delegate(double value){
                 for(int j=0;j<menu.Length;j++){
                     var item=(FrostButton)menu[j];
                     item.Primary=j==(int)Math.Round(value);item.Highlight=ChapterBounds();
                 }
-                Invalidate(new Rectangle(24,75,422,378),true);
+                Invalidate(new Rectangle(24,chapterTop,422,chapterPitch*menu.Length),true);
             });
             Disposed+=delegate{chapterSlide.Dispose();};
             Paint+=delegate(object o,PaintEventArgs e){ChapterSurface(e.Graphics);};
             for(int j=0;j<9;j++){
-                int k=j;var b=(FrostButton)ButtonAt((j+1).ToString("00")+"     "+titles[j],24,75+42*j,422,39,()=>LoadLesson(k));
+                int k=j;var b=(FrostButton)ButtonAt((j+1).ToString("00")+"     "+titles[j],24,chapterTop+chapterPitch*j,422,chapterPitch-3,()=>LoadLesson(k));
                 b.Chapter=true;b.ParentSurface=ChapterSurface;b.TextAlign=ContentAlignment.MiddleLeft;b.Padding=new Padding(11,0,0,0);menu[j]=b;
             }
-            hint.Bounds=new Rectangle(30,459,412,67);hint.ForeColor=Color.FromArgb(69,83,109);Controls.Add(hint);
-            backStep=ButtonAt("‹  Back a step",24,528,137,32,()=>Step(-1));
-            nextStep=ButtonAt("Next step  ›",308,528,137,32,()=>Step(1));
-            stepCount.Bounds=new Rectangle(162,528,144,32);
+            int hintTop=chapterTop+chapterPitch*menu.Length+6;
+            hint.Bounds=new Rectangle(30,hintTop,412,controls-hintTop-2);hint.ForeColor=Color.FromArgb(69,83,109);Controls.Add(hint);
+            backStep=ButtonAt("‹  Back a step",24,controls,137,32,()=>Step(-1));
+            nextStep=ButtonAt("Next step  ›",308,controls,137,32,()=>Step(1));
+            stepCount.Bounds=new Rectangle(162,controls,144,32);
             stepCount.TextAlign=ContentAlignment.MiddleCenter;
             stepCount.Font=new Font("Segoe UI",14,FontStyle.Bold,GraphicsUnit.Pixel);
             Controls.Add(stepCount);
@@ -82,20 +99,52 @@ partial class Beacon {
             cover.Bounds=new Rectangle(43,120,284,284);cover.Image=Art();cover.SizeMode=PictureBoxSizeMode.Zoom;cover.Cursor=Cursors.Hand;cover.Click+=delegate{Toggle();};panel.Controls.Add(cover);
             welcome.Bounds=new Rectangle(16,418,338,170);welcome.TextAlign=ContentAlignment.TopCenter;welcome.ForeColor=Color.White;welcome.Text="Choose a chapter or press Play.\n\nFollow the blue circle. Use Next step to pause at the next action while you try it on your phone.";panel.Controls.Add(welcome);
             host.Bounds=new Rectangle(26,14,318,636);host.Visible=false;host.Child=video;panel.Controls.Add(host);
-            bar.AutoSize=false;bar.Bounds=new Rectangle(24,568,288,30);bar.TickStyle=TickStyle.None;bar.Maximum=1000;
+            bar.AutoSize=false;bar.Bounds=new Rectangle(24,controls+40,288,30);bar.TickStyle=TickStyle.None;bar.Maximum=1000;
             using(var shape=Glass.Round(bar.ClientRectangle,15))bar.Region=new Region(shape);
             bar.Scroll+=delegate{Seek(duration*bar.Value/1000);};Controls.Add(bar);
-            clock.Bounds=new Rectangle(315,563,146,37);clock.TextAlign=ContentAlignment.MiddleCenter;clock.ForeColor=navy;Controls.Add(clock);
-            ButtonAt("−5 s",22,603,99,44,()=>Seek(at-5));
-            toggle=ButtonAt("Play",128,603,118,44,Toggle);((FrostButton)toggle).Primary=true;toggle.ForeColor=Color.White;
-            ButtonAt("+5 s",252,603,91,44,()=>Seek(at+5));
-            ButtonAt("Chapter ›",348,603,96,44,()=>LoadLesson((current+1)%9));
+            clock.Bounds=new Rectangle(315,controls+35,146,37);clock.TextAlign=ContentAlignment.MiddleCenter;clock.ForeColor=navy;Controls.Add(clock);
+            ButtonAt("−5 s",22,transport,99,buttonHeight,()=>Seek(at-5));
+            toggle=ButtonAt("Play",128,transport,118,buttonHeight,Toggle);((FrostButton)toggle).Primary=true;toggle.ForeColor=Color.White;
+            ButtonAt("+5 s",252,transport,91,buttonHeight,()=>Seek(at+5));
+            ButtonAt("Chapter ›",348,transport,96,buttonHeight,()=>LoadLesson((current+1)%9));
             video.MediaOpened+=delegate{opening=false;if(!video.NaturalDuration.HasTimeSpan){Fail();return;}duration=video.NaturalDuration.TimeSpan.TotalSeconds;ready=true;playing=true;video.Play();UpdateBar();};
             video.MediaEnded+=delegate{playing=false;at=duration;UpdateBar();};
             video.MediaFailed+=delegate{Fail();};
-            timer.Tick+=delegate{if(ready&&playing){at=video.Position.TotalSeconds;UpdateBar();}};timer.Start();
+            timer.Tick+=delegate{if(ready&&playing){at=video.Position.TotalSeconds;UpdateBar();}};
             FormClosed+=delegate{timer.Dispose();video.Close();host.Child=null;cover.Image.Dispose();try{for(int j=1;j<=9;j++)File.Delete(Path.Combine(cache,j.ToString("00")+".mp4"));Directory.Delete(cache);}catch(IOException){}catch(UnauthorizedAccessException){}};
             SelectChapter(0);UpdateBar();
+        }
+        void AddSetupControls(Beacon app){
+            var privacy=new Label{
+                Bounds=new Rectangle(27,550,418,40),Font=new Font("Segoe UI",14,GraphicsUnit.Pixel),
+                Text="Turn on iCloud Drive for Windows. Your latest preview stays readable in Beacon.txt on signed-in devices."
+            };
+            Controls.Add(privacy);
+            ButtonAt("Get iCloud for Windows",23,591,219,28,()=>app.Open("https://apps.microsoft.com/detail/9pktq5699m62"));
+            ButtonAt("How encryption works",248,591,198,28,()=>app.Open("https://support.apple.com/en-us/102651"));
+            ButtonAt("Choose Beacon.txt",23,624,219,35,delegate{
+                if(playing)Toggle();
+                string file=app.PickCloudFile(this);
+                if(file!=null)ConnectFile(file);
+            });
+            var start=(FrostButton)ButtonAt("Start watching",248,624,198,35,()=>ConnectFile(""));
+            start.Primary=true;
+            start.AccessibleDescription="Watch your saved file or iCloud Drive > Shortcuts > Beacon.txt";
+        }
+        void ConnectFile(string path){
+            SelectedFile=path;
+            DialogResult=DialogResult.OK;
+        }
+        internal bool SetupTest(){
+            if(SelectedFile!=null||DialogResult!=DialogResult.None)return false;
+            if(menu.Length!=GuideSteps.Starts.Length||menu.Length!=GuideSteps.Labels.Length)return false;
+            for(int i=0;i<menu.Length;i++){
+                if(GuideSteps.Labels[i].Length!=GuideSteps.Starts[i].Length)return false;
+                using(var stream=typeof(Beacon).Assembly.GetManifestResourceStream((i+1).ToString("00")+".mp4"))
+                    if(stream==null||stream.Length==0)return false;
+            }
+            ConnectFile("");
+            return DialogResult==DialogResult.OK&&SelectedFile=="";
         }
         bool night;
         public void Theme(bool value){
@@ -108,14 +157,14 @@ partial class Beacon {
             }
             SelectChapter(current);UpdateBar();Invalidate(true);
         }
-        Rectangle ChapterBounds(){return new Rectangle(25,76+(int)Math.Round(42*chapterSlide.Value),420,37);}
+        Rectangle ChapterBounds(){return new Rectangle(25,chapterTop+1+(int)Math.Round(chapterPitch*chapterSlide.Value),420,chapterPitch-5);}
         void ChapterSurface(Graphics g){Glass.Pane(g,ChapterBounds(),night,13,true);}
         void SelectChapter(int i){
             current=i;hint.Text=tips[i];
             chapterSlide.Move(i,Visible?215:0);
         }
         void Fail(){ready=opening=playing=false;host.Visible=false;cover.Visible=welcome.Visible=true;welcome.Text="Could not play this chapter.\nCheck temporary storage.\nWindows needs H.264 playback.";UpdateBar();}
-        public void LoadLesson(int i){
+        void LoadLesson(int i){
             SelectChapter(i);ready=playing=false;opening=true;video.Close();at=duration=0;UpdateBar();
             string name=(i+1).ToString("00")+".mp4",path=Path.Combine(cache,name);
             try{Directory.CreateDirectory(cache);if(!File.Exists(path))using(var src=typeof(Beacon).Assembly.GetManifestResourceStream(name))using(var dst=File.Create(path))src.CopyTo(dst);}catch(Exception){Fail();return;}
